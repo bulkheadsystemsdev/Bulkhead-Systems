@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Campervan 3D models</title>
+<meta name="claude:search" content="See-through 3D wireframe models of ten common UK campervan base vehicles with interiors, solar panels, electrics and wiring, in 3D, 2.5D and floor plan views">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+:root{--navy:#122548;--deep:#0C1A34;--sand:#E9CF94;--sail:#F5F1E6;--haze:#C9D2E0;--line:#2B4069;--good:#3ECF8E;--warn:#FF8F3F}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--navy);color:var(--sail);font:15px/1.45 Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100vh;height:100dvh}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,#1B3462 0,#122548 60%,#0E1D3A 100%)}
+canvas{display:block;touch-action:none;outline-offset:-3px}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;font-size:12px;font-weight:500;white-space:nowrap;background:rgba(12,26,52,.86);padding:2px 7px;border-radius:4px;color:var(--sail);will-change:transform}
+.tag.dim{color:var(--sand);background:rgba(12,26,52,.9);font-variant-numeric:tabular-nums}
+#ld{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+h1{font-size:19px;line-height:1.25;margin:0;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+#head{position:absolute;left:20px;top:16px;right:20px;pointer-events:none}
+#sub{color:var(--haze);margin:3px 0 0;font-size:14px}
+#views{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;background:var(--deep);border-radius:10px;padding:4px;max-width:calc(100% - 24px);overflow-x:auto}
+#views button{border:0;background:none;color:var(--haze);min-height:44px;padding:0 15px;border-radius:7px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#views button[aria-pressed=true]{background:var(--sand);color:var(--navy)}
+#side{overflow-y:auto;background:var(--deep);padding:18px 18px 28px}
+fieldset{border:0;margin:0 0 20px;padding:0;min-width:0}
+legend,h2{font-size:14px;font-weight:600;color:var(--sand);padding:0;margin:0 0 8px}
+.vans{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vans button{min-height:98px;border:1px solid var(--line);background:none;color:var(--sail);border-radius:8px;padding:7px 8px 6px;font:500 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.vans svg{width:100%;height:56px;display:block}
+.vans path{fill:rgba(201,210,224,.14);stroke:var(--haze);stroke-width:26}
+.vans button:hover,.opts button:hover{border-color:var(--haze)}
+[aria-pressed=true]{border-color:var(--sand)!important}
+.vans [aria-pressed=true] path{stroke:var(--sand);fill:rgba(233,207,148,.2)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:44px;border:1px solid var(--line);background:none;color:var(--sail);border-radius:8px;padding:0 12px;font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+.opts [aria-pressed=true]{background:var(--sand);color:var(--navy)}
+.opts button:disabled{opacity:.4;cursor:not-allowed}
+.layers{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.layers label{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;font-size:14px}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--sand);margin:0;flex:none}
+:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0 0 14px;font-size:14px}
+dt{color:var(--haze)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--haze);margin:0 0 8px}
+a{color:var(--sand)}
+#err{position:absolute;inset:auto 20px 50%;text-align:center}
+@media(max-width:860px){body{display:block;height:auto}#stage{height:62vh;height:62svh;min-height:380px}#side{overflow:visible}.vans{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}#head{left:14px;top:12px}#views{justify-content:flex-start}#views button{padding:0 12px}}
+@media(max-width:480px){#stage{height:58svh}h1{font-size:16px}#sub{font-size:13px}}
+</style>
+</head>
+<body>
+<main id="stage"><canvas id="c" tabindex="0" aria-label="3D model of the chosen van. Arrow keys turn it, plus and minus zoom."></canvas><svg id="ld" aria-hidden="true"></svg><div id="tags"></div>
+<div id="head"><h1 id="title">Campervan 3D models</h1><p id="sub">Loading the models</p></div>
+<div id="views" role="group" aria-label="View"></div><p id="err" hidden></p></main>
+<aside id="side">
+<fieldset><legend>Van</legend><div class="vans" id="vans"></div></fieldset>
+<fieldset><legend>Length</legend><div class="opts" id="len"></div></fieldset>
+<fieldset><legend>Roof</legend><div class="opts" id="roof"></div></fieldset>
+<fieldset><legend>Inside</legend><div class="opts" id="int"></div></fieldset>
+<fieldset><legend>Show</legend><div class="layers" id="layers"></div></fieldset>
+<h2>Published size</h2><dl id="facts"></dl><p class="note" id="acc"></p><p class="note">Drawn from: <span id="src"></span></p>
+</aside>
+<script>/* Campervan base vehicles, in millimetres.
+   x: from the front axle, + towards the back.  z: up from the road.
+   Shapes are drawn for the "ref" length; variants move everything behind the side door with the rear axle.
+   src: where the dimensions and the side view came from. */
+var VANS=[
+{id:'vivaro-a',make:'Vauxhall',name:'Vivaro / Renault Trafic / Nissan Primastar',years:'2001 to 2014',W:1904,Wm:2206,FO:833,ref:{WB:3498,RO:851,hood:0},
+ wheel:343,arch:425,sill:262,floor:549,LW:1663,AW:1268,xr:4199,split:2830,doorH:1285,rearW:1390,
+ side:{belt:1150,top:.9,sill:.965},
+ front:[[-800,245],[-833,420],[-833,600],[-820,690],[-770,800],[-740,900],[-660,1040],[-520,1170],[-360,1250],[-230,1295],[-80,1312],[0,1380],[200,1560],[480,1760],[720,1905]],
+ bot:[[-800,245],[-420,262]],
+ tail:[[4160,1840],[4200,1500],[4240,1200],[4260,860],[4290,700],[4295,435],[4349,425],[4335,350],[4200,292],[3900,270]],
+ roofs:{std:{name:'Standard roof',H:1960,LH:1387,top:.9,p:[[850,1938],[1060,1958],[1500,1960],[4000,1950],[4110,1925]]},
+        high:{name:'High roof',H:2492,LH:1913,top:.83,p:[[850,1995],[1000,2170],[1200,2400],[1400,2475],[1800,2492],[3900,2480],[4060,2420],[4120,2250]]}},
+ variants:[{id:'swb',name:'SWB',WB:3098,L:4782,LL:2415,r:['std','high']},{id:'lwb',name:'LWB',WB:3498,L:5182,LL:2815,r:['std','high']}],
+ screen:{b:-30,bc:230,t:715,tc:800,w:.9},
+ win:[[380,1480],[830,1795],[1000,1855],[1300,1850],[1380,1800],[1395,1650],[1380,1420],[1290,1340],[900,1240],[500,1170],[440,1190],[380,1280]],wdiv:[[830,1795],[740,1215]],
+ door:[[250,1500],[250,730],[340,640],[440,500],[460,310],[1360,310],[1360,560],[1365,800],[1460,1040],[1465,1915],[1060,1890],[800,1840],[250,1500]],
+ slide:{f:1520,b:[[2810,1000],[2770,600],[2735,285]],rail:[2670,4050,1160,60]},
+ recess:[[1590,2760,1290,1790],[2880,3960,1200,1790]],
+ lines:[[[-760,740],[-400,890],[0,1010],[400,1090],[900,1230]],[[-770,760],[-300,960],[100,1100],[330,1180]],[[330,870],[3240,870],[3500,930],[3770,870],[4250,870]],[[500,722],[3230,722]],[[-830,700],[-420,700],[-380,580],[-400,265]],[[3900,570],[4040,580],[4120,860],[4255,860]]],
+ clad:[[[490,470],[3180,530],[3060,320],[490,310]]],
+ head:[[-745,850],[-700,980],[-560,1110],[-400,1180],[-325,1150],[-340,1030],[-460,960],[-640,870]],
+ fog:[-740,430,55],tailL:[[4145,1520],[4185,1500],[4215,1200],[4222,1000],[4160,1010],[4140,1250]],
+ grille:{z:[760,960],w:.52},mirror:[400,1340,290,150],handles:[[1360,1140],[1625,1140]],ribs:5,hatch:0,
+ src:[['Vauxhall Vivaro brochure, July 2013, page 40','https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/vivaro/Vivaro_July_2013.pdf']]},
+
+{id:'vivaro-b',make:'Vauxhall',name:'Vivaro / Renault Trafic / Fiat Talento / Nissan NV300',years:'2014 on (Vivaro to 2019)',W:1956,Wm:2283,FO:934,ref:{WB:3498,RO:966},
+ wheel:343,arch:425,sill:262,floor:552,LW:1662,AW:1268,xr:4310,split:2850,doorH:1284,rearW:1391,
+ side:{belt:1150,top:.9,sill:.965},
+ front:[[-900,300],[-934,480],[-930,660],[-835,790],[-810,900],[-775,1020],[-640,1130],[-450,1200],[-200,1285],[-80,1315],[0,1385],[300,1605],[700,1880]],
+ bot:[[-900,300],[-700,255],[-460,235]],
+ tail:[[4220,1890],[4290,1600],[4350,1200],[4372,860],[4390,485],[4464,475],[4464,385],[4380,335],[3910,272]],
+ roofs:{std:{name:'Standard roof (H1)',H:1971,LH:1387,top:.9,p:[[790,1930],[900,1955],[1250,1971],[4000,1968],[4160,1945]]},
+        high:{name:'High roof (H2)',H:2465,LH:1898,top:.83,p:[[800,1980],[1000,2150],[1200,2345],[1400,2445],[1700,2465],[3950,2455],[4120,2390],[4190,2200]]}},
+ variants:[{id:'l1',name:'L1 (SWB)',WB:3098,L:4998,LL:2537,r:['std','high']},{id:'l2',name:'L2 (LWB)',WB:3498,L:5398,LL:2937,r:['std','high']}],
+ screen:{b:-30,bc:210,t:700,tc:790,w:.9},
+ win:[[380,1480],[640,1660],[900,1840],[1040,1875],[1370,1875],[1400,1800],[1370,1480],[1300,1360],[800,1240],[430,1190],[375,1260]],wdiv:[[800,1790],[740,1235]],
+ door:[[220,1500],[220,900],[330,740],[440,540],[470,310],[1360,310],[1360,820],[1450,1000],[1465,1350],[1465,1890],[1050,1900],[800,1850],[220,1500]],
+ slide:{f:1525,b:[[2800,1000],[2750,480],[2735,290]],rail:[2810,4140,1145,60]},
+ recess:[[1590,2740,1290,1810],[2870,4040,1290,1810]],
+ lines:[[[330,1080],[800,1160],[1250,1265],[1400,1420]],[[210,1110],[600,800],[900,690],[1300,672],[3120,730],[3260,800],[3500,840],[3700,810],[3830,760],[4040,820],[4090,1100]],[[-830,880],[-450,940],[-270,720]],[[3830,610],[4150,760],[4165,890],[4370,900]],[[3850,540],[4380,600]]],
+ clad:[[[500,330],[560,420],[900,460],[3090,520],[3050,320]]],
+ head:[[-780,960],[-745,1050],[-640,1105],[-430,1190],[-250,1255],[-420,1040],[-590,985],[-690,935]],
+ fog:[-840,580,90],tailL:[[4260,1450],[4310,1500],[4350,1200],[4355,1050],[4250,1050]],
+ grille:{z:[720,960],w:.6},mirror:[390,1300,260,170],handles:[[1230,1010],[1790,1010]],ribs:0,
+ src:[['Vauxhall Vivaro brochure, September 2015, pages 64 to 66','https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/vivaro/Vivaro_Sept_2015.pdf']]},
+
+{id:'transporter',make:'Volkswagen',name:'Transporter T5 / T6',years:'2003 to 2024',W:1904,Wm:2297,FO:896,ref:{WB:3000,RO:996},
+ wheel:343,arch:440,sill:335,floor:566,LW:1692,AW:1244,xr:3700,split:2560,doorH:1284,rearW:1486,
+ side:{belt:1150,top:.8,sill:.965},
+ front:[[-800,392],[-880,450],[-896,600],[-882,850],[-840,1000],[-760,1130],[-600,1230],[-220,1388],[-90,1380],[100,1550],[400,1770],[620,1920]],
+ bot:[[-800,392],[-430,365]],
+ tail:[[3790,1800],[3860,1400],[3900,1100],[3930,700],[3905,525],[3980,505],[3996,480],[3990,395],[3850,342],[3430,335]],
+ roofs:{std:{name:'Standard roof',H:1990,LH:1410,top:.8,p:[[760,1972],[1000,1985],[1400,1990],[3500,1980],[3680,1965],[3750,1925]]},
+        high:{name:'High roof',H:2477,LH:1940,top:.72,p:[[700,2050],[850,2220],[1100,2400],[1400,2462],[1900,2477],[3450,2455],[3600,2380],[3680,2150]]}},
+ variants:[{id:'swb',name:'SWB',WB:3000,L:4892,LL:2353,r:['std']},{id:'lwb',name:'LWB',WB:3400,L:5292,LL:2753,r:['std','high']}],
+ screen:{b:-70,bc:200,t:615,tc:690,w:.9},
+ win:[[390,1530],[620,1750],[820,1850],[1230,1850],[1265,1810],[1215,1335],[420,1320],[380,1400]],
+ door:[[150,1290],[190,1390],[420,1650],[760,1885],[950,1895],[1355,1895],[1355,1040],[1210,980],[1200,370],[510,370],[480,560],[400,750],[235,830],[235,1270],[150,1290]],
+ slide:{f:1355,b:[[2540,900],[2520,500],[2500,370]],rail:[2560,3700,1130,50]},
+ recess:[[1440,2490,1340,1880],[2590,3440,1340,1880]],
+ lines:[[[-360,1105],[3700,1155],[3840,1150]],[[-360,1015],[3700,1065]],[[-885,870],[-390,890],[-380,750]],[[560,545],[2540,545]],[[3430,562],[3850,560],[3910,500]]],
+ clad:[],
+ head:[[-850,900],[-845,1050],[-740,1095],[-390,1110],[-385,910]],
+ fog:[-700,520,55],tailL:[[3700,1150],[3840,1150],[3845,885],[3700,885]],
+ grille:{z:[900,1050],w:.5},mirror:[480,1440,230,170],handles:[[1130,1215],[1450,1225]],ribs:0,
+ src:[['Volkswagen Transporter Range specifications, March 2014, page 4','https://vandimensions.com/media/pages/database/volkswagen/transporter-t5/d326887c85-1626523397/volkswagen_transporter_t5ii_specifications_201403.pdf'],['Parkers, T6 dimensions','https://www.parkers.co.uk/vans-pickups/volkswagen/transporter/2015-dimensions']]},
+
+{id:'custom',make:'Ford',name:'Transit Custom',years:'2012 to 2023',W:1986,WmN:'about',Wm:2272,FO:1012,ref:{WB:3300,RO:1028},
+ wheel:340,arch:425,sill:300,floor:540,LW:1775,AW:1351,xr:4180,split:2560,doorH:1324,rearW:1404,
+ side:{belt:1200,top:.84,sill:.965},
+ front:[[-960,360],[-1000,480],[-1012,700],[-1000,850],[-970,930],[-900,1050],[-780,1150],[-600,1220],[-400,1290],[-200,1400],[0,1560],[300,1760],[560,1890]],
+ bot:[[-960,360],[-800,310],[-420,275]],
+ tail:[[4130,1800],[4200,1500],[4250,1200],[4280,800],[4270,465],[4328,445],[4328,345],[4200,285],[3790,290]],
+ roofs:{std:{name:'Low roof (H1)',H:1975,LH:1406,top:.84,p:[[700,1935],[900,1960],[1500,1975],[3800,1955],[4060,1905]]},
+        high:{name:'High roof (H2)',H:2340,LH:1778,top:.76,p:[[800,2060],[1100,2235],[1400,2315],[1800,2340],[3700,2330],[4000,2300],[4080,2180]]}},
+ variants:[{id:'l1',name:'L1 (SWB)',WB:2933,L:4973,LL:2554,r:['std','high']},{id:'l2',name:'L2 (LWB)',WB:3300,L:5340,LL:2921,r:['std','high']}],
+ screen:{b:-330,bc:-20,t:555,tc:640,w:.9},
+ win:[[280,1560],[500,1760],[700,1830],[1160,1830],[1130,1450],[1040,1360],[900,1290],[640,1265],[280,1230]],wdiv:[[655,1815],[640,1265]],
+ door:[[130,1250],[160,1480],[320,1650],[520,1800],[760,1880],[1310,1880],[1310,1000],[1320,320],[470,320],[430,560],[320,690],[170,740],[130,1250]],
+ slide:{f:1318,b:[[2530,900],[2480,700],[2440,330]],rail:[2550,3600,1140,40]},
+ recess:[[1400,2480,1370,1830],[2630,3900,1370,1830]],
+ lines:[[[-500,1000],[0,1060],[1500,1120],[2500,1175],[4180,1230]],[[620,560],[900,540],[2330,580]],[[-960,800],[-560,760],[-430,560]],[[3780,460],[4270,460]]],
+ clad:[],
+ head:[[-960,900],[-900,1020],[-650,1140],[-420,1130],[-560,980],[-780,900]],
+ fog:[-800,600,70],tailL:[[4150,1400],[4225,1400],[4275,800],[4205,850],[4150,1000]],
+ grille:{z:[700,960],w:.5},mirror:[330,1330,280,170],handles:[[1100,1190],[1500,1200]],ribs:0,
+ src:[['Parkers, Transit Custom dimensions','https://parkers.co.uk/vans-pickups/ford/transit-custom/2012-dimensions'],['Ford Transit Custom UK brochure, 2018, pages 44 and 45','https://xr793.com/wp-content/uploads/2020/09/2018-Ford-Transit-Custom-UK.pdf']]},
+
+{id:'caddy',make:'Volkswagen',name:'Caddy Cargo',years:'2020 on',W:1855,Wm:2100,FO:890,ref:{WB:2755,RO:855},
+ wheel:325,arch:400,sill:208,floor:586,LW:1613,AW:1230,xr:3440,split:2560,doorH:1095,rearW:1234,
+ side:{belt:950,top:.8,sill:.965},
+ front:[[-850,280],[-872,330],[-890,500],[-880,650],[-850,720],[-790,810],[-730,900],[-560,1010],[-300,1090],[0,1140],[190,1162],[350,1280],[700,1500],[1000,1670],[1200,1745]],
+ bot:[[-850,280],[-600,215],[-330,192]],
+ tail:[[3420,1690],[3480,1400],[3500,1100],[3540,780],[3535,600],[3605,500],[3610,420],[3600,300],[3400,255],[3150,250]],
+ roofs:{std:{name:'Standard roof',H:1856,LH:1272,top:.8,p:[[1350,1785],[1600,1830],[1900,1850],[2400,1856],[3000,1828],[3340,1762]]}},
+ variants:[{id:'swb',name:'Caddy',WB:2755,L:4500,LL:1797,r:['std']},{id:'maxi',name:'Caddy Maxi',WB:2970,L:4853,RO:993,LL:2150,r:['std'],dd:140}],
+ screen:{b:190,bc:420,t:1000,tc:1080,w:.88},
+ win:[[370,1100],[640,1390],[1050,1590],[1300,1655],[1530,1655],[1550,1600],[1480,1220],[1400,1130],[1200,1110],[420,1090]],wdiv:[[700,1425],[640,1105]],
+ door:[[480,1050],[480,700],[500,280],[1580,280],[1600,1000],[1645,1745],[1300,1730],[900,1590],[600,1400],[330,1130],[480,1050]],
+ slide:{f:1605,b:[[2540,1500],[2540,700]],rail:[2560,3330,1150,45]},
+ recess:[[1720,2460,1220,1660],[2620,3180,1230,1640]],
+ lines:[[[-400,920],[500,980],[3440,1050]],[[600,380],[1200,440],[2200,470]],[[-860,740],[-600,760],[-370,660]],[[3140,600],[3420,760],[3535,790]]],
+ clad:[],
+ head:[[-750,860],[-640,905],[-330,910],[-400,830],[-560,760],[-770,770]],
+ fog:[-790,420,45],tailL:[[3405,1680],[3440,1620],[3500,1100],[3500,800],[3440,950]],
+ grille:{z:[640,780],w:.55},mirror:[770,1180,210,150],handles:[[1405,920],[1770,925]],ribs:0,
+ src:[['Volkswagen Caddy Cargo overview, November 2020, pages 5 and 6','https://globalvans.co.uk/avm/images/vans/VWCV/Volkswagen%20Caddy%20Brochure.pdf']]},
+
+{id:'ducato',make:'Fiat',name:'Ducato / Peugeot Boxer / Citroen Relay',years:'2006 on',W:2050,Wm:2508,WmN:'about',FO:948,ref:{WB:4035,RO:1380},
+ wheel:375,arch:475,sill:322,floor:542,LW:1870,AW:1422,xr:5290,split:2900,doorH:1755,doorH1:1485,rearW:1562,
+ side:{belt:1300,top:.86,sill:.97},
+ front:[[-925,340],[-948,480],[-930,700],[-900,900],[-880,1030],[-820,1110],[-780,1250],[-680,1370],[-380,1450],[-180,1630],[0,1800],[300,2080]],
+ bot:[[-925,340],[-480,302]],
+ tail:[[5335,2050],[5360,1600],[5380,1000],[5400,900],[5402,560],[5415,450],[5410,392],[5240,352],[4520,335]],
+ roofs:{h1:{name:'Low roof (H1)',H:2254,LH:1662,top:.88,low:1,p:[[420,2170],[600,2235],[900,2254],[5000,2252],[5250,2235],[5310,2180]]},
+        h2:{name:'High roof (H2)',H:2524,LH:1932,top:.85,p:[[460,2230],[700,2430],[880,2510],[1050,2524],[5000,2522],[5270,2505],[5320,2430]]},
+        h3:{name:'Extra high roof (H3)',H:2764,LH:2172,top:.82,p:[[460,2230],[700,2450],[1000,2700],[1130,2760],[1400,2764],[5000,2762],[5270,2742],[5320,2690]]}},
+ variants:[{id:'l1',name:'L1 (SWB)',WB:3000,L:4963,RO:1015,LL:2670,r:['h1','h2'],dd:-175},{id:'l2',name:'L2 (MWB)',WB:3450,L:5413,RO:1015,LL:3120,r:['h1','h2']},{id:'l3',name:'L3 (LWB)',WB:4035,L:5998,RO:1015,LL:3705,r:['h2','h3']},{id:'l4',name:'L4 (extra long)',WB:4035,L:6363,RO:1380,LL:4070,r:['h2','h3']}],
+ screen:{b:-180,bc:60,t:500,tc:600,w:.9},
+ win:[[270,1790],[640,2130],[720,2155],[1050,2180],[1090,2130],[1000,1600],[900,1470],[780,1430],[550,1390],[320,1390],[275,1480]],wdiv:[[650,2130],[560,1392]],
+ door:[[110,1650],[110,960],[330,900],[450,740],[560,500],[570,420],[1010,420],[1060,560],[1120,1000],[1190,1300],[1190,2235],[720,2205],[350,1920],[110,1650]],
+ slide:{f:1260,b:[[2650,345]],rail:[2660,5170,1105,60]},
+ recess:[[1310,2590,1480,2150],[2730,5110,1480,2150]],
+ lines:[[[-60,1420],[-20,1320],[600,1330],[1130,1400]],[[-300,1150],[0,1165],[2640,1165]],[[-880,1030],[-600,950],[-560,700],[-620,320]],[[4460,920],[5400,920]],[[4500,480],[5405,490]],[[1260,2270],[5170,2270]]],
+ clad:[[[640,680],[3470,680],[3410,470],[690,470]]],
+ head:[[-770,1120],[-680,1290],[-500,1350],[-290,1370],[-360,1240],[-560,1160]],
+ fog:[-770,440,60],tailL:[[5245,1400],[5325,1540],[5362,1540],[5372,1050],[5270,1050]],
+ grille:{z:[800,1010],w:.6},mirror:[210,1560,420,190],handles:[[1030,1310],[1420,1310]],ribs:0,
+ src:[['Fiat E-Ducato brochure, page 9 (same body)','https://www.motuscommercials.co.uk/docstore/educato.pdf'],['Fiat Ducato data sheets, panel vans','https://www.cadenadesuministro.es/uploads/s1/10/04/83/2/fiat-ducato-fichas-tecnicas.pdf']]},
+
+{id:'transit',make:'Ford',name:'Transit',years:'2014 on',W:2059,Wm:2474,FO:1023,ref:{WB:3300,RO:1208},
+ wheel:356,arch:445,sill:290,floor:660,LW:1784,AW:1392,xr:4340,split:2850,doorH:1600,rearW:1565,
+ side:{belt:1250,top:.82,sill:.965},
+ front:[[-1000,360],[-1023,560],[-1000,900],[-960,1010],[-880,1120],[-700,1230],[-400,1340],[-200,1385],[0,1560],[300,1850],[600,2080]],
+ bot:[[-1000,360],[-800,310],[-430,262]],
+ tail:[[4320,2200],[4350,1800],[4400,1300],[4440,900],[4440,445],[4508,425],[4500,345],[4350,312],[3820,310]],
+ roofs:{h2:{name:'Medium roof (H2)',H:2490,LH:1786,top:.82,p:[[900,2310],[1200,2425],[1600,2480],[2200,2490],[4050,2488],[4230,2455],[4300,2350]]},
+        h3:{name:'High roof (H3)',H:2730,LH:2025,top:.77,p:[[900,2370],[1150,2580],[1400,2680],[1800,2730],[4050,2728],[4230,2680],[4300,2500]]}},
+ variants:[{id:'l2',name:'L2 (MWB)',WB:3300,L:5531,LL:3083,r:['h2','h3']},{id:'l3',name:'L3 (LWB)',WB:3750,L:5981,LL:3533,r:['h2','h3']},{id:'l4',name:'L4 (Jumbo)',WB:3750,L:6704,RO:1931,LL:4256,r:['h3']}],
+ screen:{b:-190,bc:100,t:590,tc:690,w:.9},
+ win:[[340,1620],[560,1815],[800,1970],[1000,2005],[1180,2005],[1120,1600],[1060,1450],[850,1290],[620,1240],[380,1230]],wdiv:[[700,1915],[660,1250]],
+ door:[[140,1200],[160,1420],[400,1720],[700,1970],[1000,2090],[1300,2110],[1300,360],[480,360],[440,650],[330,790],[180,840],[140,1200]],
+ slide:{f:1310,b:[[2820,370]],rail:[2830,4210,1305,60]},
+ recess:[[1440,2720,1440,2130],[2920,4110,1440,2130]],
+ lines:[[[-400,1060],[0,1080],[2000,1120],[4390,1190]],[[460,740],[2860,755]],[[3750,765],[4430,775]],[[-1010,760],[-600,770],[-450,640]],[[3820,430],[4440,440]]],
+ clad:[[[500,500],[2800,500],[2800,385],[500,375]]],
+ head:[[-930,1010],[-870,1100],[-650,1150],[-460,1140],[-460,1040],[-700,970],[-870,950]],
+ fog:[-830,610,60],tailL:[[4345,1150],[4405,1170],[4432,700],[4360,700]],
+ grille:{z:[760,1000],w:.52},mirror:[330,1420,380,190],handles:[[1100,1210],[1500,1230]],ribs:0,
+ src:[['Ford E-Transit brochure, van dimensions (same body), page 14','https://www.ford.co.uk/content/dam/guxeu/uk/documents/brochures/commercial-vehicles/BRO-E_Transit.pdf']]},
+
+{id:'master',make:'Renault',name:'Master / Vauxhall Movano / Nissan NV400',years:'2010 to 2024',W:2070,Wm:2470,FO:842,ref:{WB:3682,RO:1024},
+ wheel:350,arch:445,sill:287,floor:562,LW:1765,AW:1380,xr:4500,split:2950,doorH:1780,doorH1:1581,rearW:1577,
+ side:{belt:1300,top:.82,sill:.97},
+ front:[[-800,300],[-842,430],[-842,600],[-812,800],[-800,1000],[-720,1180],[-550,1290],[-200,1440],[-30,1510],[300,1860],[500,2070]],
+ bot:[[-800,300],[-430,285]],
+ tail:[[4600,2000],[4630,1400],[4655,1000],[4640,435],[4706,425],[4700,305],[4600,288],[4140,288]],
+ roofs:{h1:{name:'Low roof (H1)',H:2307,LH:1700,top:.85,low:1,p:[[620,2160],[800,2255],[1000,2295],[1300,2307],[4400,2300],[4540,2265],[4580,2150]]},
+        h2:{name:'Medium roof (H2)',H:2500,LH:1894,top:.82,p:[[600,2175],[800,2350],[1000,2445],[1250,2492],[1500,2500],[4430,2496],[4540,2460],[4580,2300]]},
+        h3:{name:'High roof (H3)',H:2749,LH:2144,top:.76,p:[[600,2185],[800,2410],[1050,2635],[1250,2720],[1500,2749],[4330,2749],[4450,2690],[4540,2450]]}},
+ variants:[{id:'l1',name:'L1 (SWB)',WB:3182,L:5048,LL:2583,r:['h1','h2'],dd:-220},{id:'l2',name:'L2 (MWB)',WB:3682,L:5548,LL:3083,r:['h2','h3']},{id:'l3',name:'L3 (LWB)',WB:4332,L:6198,LL:3733,r:['h2','h3']}],
+ screen:{b:-20,bc:230,t:590,tc:690,w:.9},
+ win:[[480,1700],[830,2050],[1000,2090],[1300,2080],[1340,2010],[1240,1570],[1130,1480],[900,1410],[570,1300],[480,1380]],wdiv:[[860,2065],[720,1365]],
+ door:[[265,1590],[265,850],[400,730],[500,540],[515,350],[1300,350],[1300,980],[1390,1010],[1390,2120],[1000,2145],[800,2110],[500,1820],[265,1590]],
+ slide:{f:1450,b:[[2925,360]],rail:[2870,4270,1415,60]},
+ recess:[[1530,2850,1430,2080],[3000,4310,1490,2080]],
+ lines:[[[730,800],[760,920],[1100,1030],[1400,1070],[4620,1075]],[[-820,780],[-540,920],[-280,770]],[[4330,710],[4640,710]],[[1450,2340],[4300,2340]]],
+ clad:[[[760,720],[4330,720],[4330,540],[850,550]]],
+ head:[[-790,1010],[-690,1190],[-420,1320],[-290,1330],[-330,1200],[-600,960],[-740,920]],
+ fog:[-730,450,60],tailL:[[4440,740],[4480,1230],[4560,1360],[4600,1350],[4610,750]],
+ grille:{z:[720,980],w:.55},mirror:[430,1510,380,190],handles:[[1170,1175],[1740,1175]],ribs:0,
+ src:[['Vauxhall Movano brochure, December 2013, pages 49 to 52','https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/historical-brochures/discounted-models/movano/Movano_December_2013.pdf'],['Renault Master brochure, March 2014, page 7','https://australiancar.reviews/_pdfs/Renault_Master_X62_Brochure_201403.pdf']]},
+
+{id:'sprinter',make:'Mercedes-Benz',name:'Sprinter',years:'2006 to 2018',W:1993,Wm:2426,FO:1004,ref:{WB:3665,RO:1241},
+ wheel:350,arch:440,sill:312,floor:637,LW:1780,AW:1350,xr:4700,split:2960,doorH:1820,doorH1:1520,rearW:1565,
+ side:{belt:1300,top:.84,sill:.965},
+ front:[[-960,405],[-1000,470],[-1004,700],[-960,850],[-930,1000],[-800,1150],[-550,1290],[-200,1465],[-100,1480],[0,1590],[300,1930],[560,2190]],
+ bot:[[-960,405],[-760,380],[-700,292],[-440,287]],
+ tail:[[4720,2150],[4760,1900],[4800,1400],[4830,900],[4842,690],[4890,625],[4906,480],[4890,425],[4500,355],[4130,315]],
+ roofs:{std:{name:'Standard roof',H:2530,LH:1650,top:.85,low:1,p:[[750,2345],[950,2440],[1200,2500],[1500,2525],[2000,2530],[4400,2528],[4640,2500],[4690,2380]]},
+        high:{name:'High roof',H:2820,LH:1940,top:.8,p:[[800,2430],[1050,2640],[1300,2750],[1700,2805],[2400,2820],[4400,2816],[4600,2795],[4680,2700]]}},
+ variants:[{id:'swb',name:'Short',WB:3250,L:5245,RO:991,LL:2600,r:['std'],dd:-260,H:{std:2435}},{id:'mwb',name:'Medium',WB:3665,L:5910,LL:3265,r:['std','high']},{id:'lwb',name:'Long',WB:4325,L:6945,RO:1616,LL:4300,r:['high']},{id:'xlwb',name:'Extra long',WB:4325,L:7345,RO:2016,LL:4700,r:['high']}],
+ screen:{b:-90,bc:160,t:550,tc:650,w:.9},
+ win:[[400,1760],[720,2075],[900,2135],[1230,2165],[1275,2110],[1190,1640],[1100,1540],[850,1470],[420,1400],[375,1430]],wdiv:[[720,2075],[650,1435]],
+ door:[[260,1600],[260,920],[430,770],[510,500],[560,330],[1220,350],[1280,700],[1300,1050],[1340,1200],[1360,2225],[900,2185],[650,2060],[260,1600]],
+ slide:{f:1410,b:[[2930,330]],rail:[2950,4340,1460,80]},
+ recess:[[1530,2850,1440,2170],[3010,4470,1540,2170]],
+ lines:[[[400,1000],[1400,1160],[2600,1240],[4650,1260]],[[1400,1060],[4650,1130]],[[-1000,720],[-600,740],[-430,720]],[[4140,620],[4550,610],[4560,370]]],
+ clad:[[[470,770],[4620,790],[4600,620],[520,590]]],
+ head:[[-870,870],[-830,1010],[-640,1150],[-480,1150],[-560,960],[-700,830]],
+ fog:[-860,610,50],tailL:[[4630,1400],[4790,1400],[4825,800],[4620,800]],
+ grille:{z:[820,1010],w:.5},mirror:[340,1570,360,170],handles:[[1140,1275],[1570,1290]],ribs:0,
+ src:[['Mercedes-Benz Sprinter UK brochure, 2011, pages 38 and 39','https://xr793.com/wp-content/uploads/2022/12/2011-Mercedes-Benz-Sprinter-Panel-Van-UK.pdf'],['Parkers, Sprinter load space','https://parkers.co.uk/vans-pickups/mercedes-benz/sprinter/2013-dimensions']]},
+
+{id:'crafter',make:'Volkswagen',name:'Crafter / MAN TGE',years:'2017 on',W:2040,Wm:2427,FO:1000,ref:{WB:3640,RO:1346},
+ wheel:360,arch:455,sill:262,floor:570,LW:1832,AW:1380,xr:4780,split:3060,doorH:1822,doorH1:1587,rearW:1552,
+ side:{belt:1250,top:.86,sill:.965},
+ front:[[-980,345],[-995,420],[-1000,620],[-982,790],[-965,900],[-900,1060],[-800,1190],[-500,1360],[-240,1475],[-150,1478],[0,1630],[300,1910],[570,2165]],
+ bot:[[-980,345],[-750,285],[-470,258]],
+ tail:[[4815,2000],[4850,1400],[4872,1000],[4882,800],[4885,485],[4975,435],[4986,385],[4950,335],[4600,292],[4120,272]],
+ roofs:{std:{name:'Standard roof',H:2355,LH:1726,top:.86,low:1,p:[[800,2270],[1000,2325],[1300,2348],[2200,2355],[3800,2345],[4500,2325],[4760,2305],[4800,2220]]},
+        high:{name:'High roof',H:2590,LH:1961,top:.82,p:[[800,2370],[1000,2495],[1300,2565],[1900,2590],[3800,2582],[4500,2560],[4720,2530],[4790,2420]]}},
+ variants:[{id:'mwb',name:'MWB',WB:3640,L:5986,LL:3450,r:['std','high']},{id:'lwb',name:'LWB',WB:4490,L:6836,LL:4300,r:['high']}],
+ screen:{b:-140,bc:130,t:560,tc:660,w:.9},
+ win:[[430,1770],[620,1920],[850,2070],[1000,2110],[1330,2130],[1280,1420],[600,1405],[200,1415],[180,1480]],wdiv:[[820,2060],[750,1410]],
+ door:[[260,1590],[260,900],[480,750],[550,480],[560,330],[1290,330],[1295,920],[1460,1040],[1460,2175],[1000,2175],[800,2110],[560,1935],[260,1590]],
+ slide:{f:1465,b:[[3040,270]],rail:[3060,4420,1390,40]},
+ recess:[[1560,2960,1440,2130],[3120,4530,1440,2110]],
+ lines:[[[-560,1140],[0,1175],[2250,1230]],[[480,780],[3130,815],[3300,930],[3500,1025],[3640,1045],[3800,1020],[4000,930],[4150,835],[4860,830]],[[430,670],[3180,700]],[[-990,760],[-700,740],[-480,720],[-440,600]],[[4100,470],[4550,490],[4560,300]]],
+ clad:[],
+ head:[[-960,850],[-900,1070],[-580,1110],[-380,1150],[-500,960],[-700,870]],
+ fog:[-780,470,60],tailL:[[4640,1250],[4800,1240],[4850,800],[4640,790]],
+ grille:{z:[860,1050],w:.6},mirror:[430,1530,330,170],handles:[[1215,1220],[1700,1225]],ribs:0,
+ src:[['Volkswagen Crafter technical data, 2017, page 6','https://www.autocentrum.cz/data/File/2017/VW/technicka-data-novy-crafter.pdf']]}
+];
+if(typeof module!=='undefined')module.exports=VANS;
+</script>
+<script>/* Turns one entry of VANS into a see-through model: shell, panel lines, glass, inside, roof kit, wiring.
+   Works in millimetres: x back from the front axle, y towards the driver's side (UK right), z up. */
+var VanBuild=(function(){
+'use strict';
+function lerp(a,b,t){return a+(b-a)*t}
+function clamp(v,a,b){return v<a?a:v>b?b:v}
+function tab(t,x){if(x<=t[0][0])return t[0][1];for(var i=1;i<t.length;i++)if(x<=t[i][0])return lerp(t[i-1][1],t[i][1],(x-t[i-1][0])/(t[i][0]-t[i-1][0]));return t[t.length-1][1]}
+function smooth(p,n){ // centripetal Catmull-Rom through the points
+  var o=[];for(var i=0;i<p.length-1;i++){var a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+    var l=Math.hypot(c[0]-b[0],c[1]-b[1])||1,la=Math.hypot(b[0]-a[0],b[1]-a[1])||l,ld=Math.hypot(d[0]-c[0],d[1]-c[1])||l;
+    var m1=[],m2=[];for(var k=0;k<2;k++){m1[k]=((b[k]-a[k])/la+(c[k]-b[k])/l)/2*Math.min(l,1.5*la);m2[k]=((c[k]-b[k])/l+(d[k]-c[k])/ld)/2*Math.min(l,1.5*ld)}
+    for(var j=0;j<n;j++){var t=j/n,t2=t*t,t3=t2*t;o.push([0,1].map(function(k){return (2*t3-3*t2+1)*b[k]+(t3-2*t2+t)*m1[k]+(-2*t3+3*t2)*c[k]+(t3-t2)*m2[k]}))}}
+  o.push(p[p.length-1]);return o}
+function dense(p,step){var o=[p[0]];for(var i=1;i<p.length;i++){var a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],(b[2]||0)-(a[2]||0))/step));for(var j=1;j<=n;j++)o.push(a.map(function(v,k){return lerp(v,b[k],j/n)}))}return o}
+function roundRect(x0,x1,z0,z1,r){var o=[],c=[[x1-r,z1-r,0],[x0+r,z1-r,90],[x0+r,z0+r,180],[x1-r,z0+r,270]];c.forEach(function(q){for(var a=0;a<=90;a+=30){var t=(q[2]+a)*Math.PI/180;o.push([q[0]+r*Math.cos(t),q[1]+r*Math.sin(t)])}});o.push(o[0].slice());return o}
+function area(p){var s=0;for(var i=0;i<p.length;i++){var a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2}
+function ears(p){ // simple ear clipping
+  var n=p.length,ix=[],o=[],i,g=0;for(i=0;i<n;i++)ix.push(i);if(area(p)<0)ix.reverse();
+  function cr(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])}
+  while(ix.length>3&&g++<2000){var done=false;for(i=0;i<ix.length;i++){var A=ix[(i+ix.length-1)%ix.length],B=ix[i],C=ix[(i+1)%ix.length];if(cr(p[A],p[B],p[C])<=0)continue;
+      var ok=ix.every(function(q){return q===A||q===B||q===C||!(cr(p[A],p[B],p[q])>=0&&cr(p[B],p[C],p[q])>=0&&cr(p[C],p[A],p[q])>=0)});if(!ok)continue;o.push(A,B,C);ix.splice(i,1);done=true;break}if(!done)break}
+  if(ix.length===3)o.push(ix[0],ix[1],ix[2]);return o}
+
+function shape(V,q,rid){
+  var R=V.roofs[rid],H=(q.H&&q.H[rid])||R.H,dH=H-R.H,RO=q.RO||V.ref.RO,dWB=q.WB-V.ref.WB,dRO=RO-V.ref.RO,D=dWB+dRO,dd=q.dd||0,hW=V.W/2;
+  var nose=-V.FO,back=q.WB+RO;
+  function sh(x){return x>V.ref.WB+V.arch-60?D:x>V.split?dWB:x>V.slide.f+400?dd:0}
+  var F=V.front,crest=Math.max(H,0);
+  if(R.low)F=F.filter(function(p){return p[1]<R.p[0][1]-30&&p[0]<R.p[0][0]});
+  var roof=R.p.map(function(p){return [p[0]+(p[0]>V.split?D:0),p[1]+(p[1]>H-dH-250?dH:dH*.6)]});
+  var tl=V.tail.filter(function(p){return p[1]<R.p[R.p.length-1][1]-40}).map(function(p){return [p[0]+D,p[1]]});
+  var sil=smooth(F.concat(roof,tl),5).map(function(p){return [clamp(p[0],nose,back),Math.min(p[1],H)]});
+  var iTop=0;sil.forEach(function(p,i){if(p[1]>sil[iTop][1])iTop=i});
+  // front face x at a height, rear face x at a height
+  function xAt(z,rear){var i,a,b;if(!rear){for(i=1;i<sil.length;i++){a=sil[i-1];b=sil[i];if((a[1]-z)*(b[1]-z)<=0&&a[1]!==b[1]&&a[0]<900)return lerp(a[0],b[0],(z-a[1])/(b[1]-a[1]))}return z<sil[0][1]?sil[0][0]:sil[iTop][0]}
+    for(i=sil.length-1;i>0;i--){a=sil[i-1];b=sil[i];if((a[1]-z)*(b[1]-z)<=0&&a[1]!==b[1]&&b[0]>back-900)return lerp(a[0],b[0],(z-a[1])/(b[1]-a[1]))}return z<450?back-15:sil[iTop][0]}
+  var topT=[],botT=[],x,i;
+  function scan(x,hi){var best=null;for(var i=1;i<sil.length;i++){var a=sil[i-1],b=sil[i],lo=Math.min(a[0],b[0]),h2=Math.max(a[0],b[0]);if(x<lo||x>h2)continue;var z=h2-lo<1e-6?(hi?Math.max(a[1],b[1]):Math.min(a[1],b[1])):lerp(a[1],b[1],(x-a[0])/(b[0]-a[0]));if(best===null||(hi?z>best:z<best))best=z}return best}
+  for(x=nose;x<back+10;x+=10){var xx=Math.min(x,back);topT.push([xx,scan(xx,true)]);if(xx===back)break}
+  function top0(x){return tab(topT,clamp(x,nose,back))}
+  var tailB=sil.slice(-1)[0];
+  var fb=V.bot.slice().sort(function(a,b){return a[0]-b[0]});
+  var under=[];sil.forEach(function(p){if(p[0]<fb[0][0]+1&&p[1]<700)under.push([p[0],p[1]])});
+  function base(x){ if(x<fb[0][0]){return scan(x,false)}
+    if(x<=fb[fb.length-1][0])return tab(fb,x);
+    if(x>tailB[0]){return scan(x,false)}
+    return V.sill}
+  function archZ(x){var z=0;[0,q.WB].forEach(function(c){var d=Math.abs(x-c);if(d<V.arch)z=Math.max(z,V.wheel+Math.sqrt(V.arch*V.arch-d*d))});return z}
+  function bot(x){return Math.min(Math.max(base(x),archZ(x)),top0(x)-5)}
+  var planF=[[0,.62],[30,.74],[70,.83],[130,.895],[220,.94],[350,.975],[550,.995],[750,1]],planR=[[0,.9],[25,.95],[60,.985],[110,1]];
+  var tp=R.top;
+  function side(z){if(z<V.side.belt){return tab([[V.sill,V.side.sill],[V.sill+180,.99],[V.sill+420,1]],z)}var t=(z-V.side.belt)/(H-V.side.belt);return 1-(1-tp)*Math.pow(clamp(t,0,1.1),1.45)}
+  var fc={},rc={},zr=sil.reduce(function(m,p){return p[0]>back-3?Math.min(m,p[1]):m},9e3);if(zr>8e3)zr=450;
+  function xf(z){var k=Math.round(z/10);if(!(k in fc))fc[k]=Math.min(xAt(k*10,false),nose+140);return fc[k]}
+  function xrr(z){var k=Math.round(z/10);if(!(k in rc))rc[k]=k*10<=zr+10?back:Math.max(xAt(k*10,true),back-260);return rc[k]}
+  function hw(x,z){var f=tab(planF,x-lerp(xf(z-.0),xf(z),1)),r=tab(planR,xrr(z)-x);
+    // the bumper is a little narrower than the body behind the wheels
+    return hW*side(z)*Math.min(f,r)}
+  var S=V.screen,sT=S.t+(R.low?-60:0);
+  function setback(x){return tab([[S.b-500,0],[S.b-60,60],[S.b+60,150],[(S.b+sT)/2,130],[sT,70],[sT+250,0]],x)}
+  function crown(x){return tab([[nose,8],[nose+200,45],[S.b,50],[sT,40],[sT+300,45],[back-200,45],[back,20]],x)}
+  function rad(x){return tab([[nose,40],[nose+150,90],[S.b,110],[S.b+150,70],[sT,80],[sT+350,120],[back-150,110],[back,50]],x)}
+  function edge(x){var zt=top0(x),e=Math.min(zt-crown(x),top0(x-setback(x))-crown(x)*.5);return Math.max(e,bot(x)+20)}
+  function sect(x){var zb=bot(x),zt=Math.max(top0(x),zb+5),ze=clamp(edge(x),zb+4,zt),r=Math.min(rad(x),(ze-zb)*.5),ys=hw(x,ze-r);return {zb:zb,zt:zt,ze:ze,r:r,ys:ys,yt:Math.max(ys-r,20)}}
+  function topZ(x,y,s){s=s||sect(x);y=Math.abs(y);if(y<=s.yt)return s.zt-(s.zt-s.ze)*Math.pow(y/s.yt,2.2);if(y>=s.ys)return s.ze-s.r;var t=(y-s.yt)/(s.ys-s.yt);return s.ze-s.r+s.r*Math.sqrt(Math.max(0,1-t*t))}
+  function sideY(x,z,s){s=s||sect(x);if(z<=s.ze-s.r)return hw(x,z);var t=clamp((z-(s.ze-s.r))/s.r,0,1);return s.yt+(s.ys-s.yt)*Math.sqrt(1-t*t)}
+  function inside(x,y,z){if(x<nose||x>back)return false;var s=sect(x);return z<=topZ(x,y,s)&&Math.abs(y)<=sideY(x,z,s)}
+  function frontX(y,z){var a=nose-10,b=nose;while(!inside(b,y,z)&&b<1500){a=b;b+=20}for(var i=0;i<7;i++){var m=(a+b)/2;if(inside(m,y,z))b=m;else a=m}return b}
+  function backX(y,z){var a=back+10,b=back;while(!inside(b,y,z)&&b>back-900){a=b;b-=15}for(var i=0;i<7;i++){var m=(a+b)/2;if(inside(m,y,z))b=m;else a=m}return b}
+  return {V:V,q:q,R:R,H:H,D:D,dWB:dWB,dRO:dRO,dd:dd,nose:nose,back:back,sil:sil,sh:sh,top0:top0,bot:bot,hw:hw,sect:sect,topZ:topZ,sideY:sideY,frontX:frontX,backX:backX,archZ:archZ,sT:sT,xr:V.xr+D,xb:V.xr+D-q.LL,WB:q.WB,doorTop:V.floor+((R.low&&V.doorH1)||V.doorH)+70}
+}
+function shell(G){ // loft
+  var xs=[],x,q=G.WB,V=G.V;
+  function add(v){if(v>=G.nose&&v<=G.back)xs.push(Math.round(v))}
+  [0,4,10,20,35,55,80,110,150,200,260,320,380].forEach(function(d){add(G.nose+d);add(G.back-d)});
+  for(x=G.nose+440;x<900;x+=45)add(x);for(x=900;x<G.back-380;x+=110)add(x);
+  [0,q].forEach(function(c){for(var a=0;a<=180;a+=12){add(c+V.arch*Math.cos(a*Math.PI/180))}add(c+V.arch+4);add(c-V.arch-4)});
+  xs.sort(function(a,b){return a-b});xs=xs.filter(function(v,i){return !i||v-xs[i-1]>=4});
+  var nS=12,nA=6,nT=5,m=(nS+nA+nT)*2+1,pos=[],idx=[];
+  xs.forEach(function(x){var s=G.sect(x),h=[],i;for(i=0;i<nS;i++){var z=lerp(s.zb,s.ze-s.r,i/nS);h.push([G.hw(x,z),z])}
+    for(i=0;i<nA;i++){var a=i/nA*Math.PI/2;h.push([s.yt+(s.ys-s.yt)*Math.cos(a),s.ze-s.r+s.r*Math.sin(a)])}
+    for(i=0;i<=nT;i++){var y=s.yt*(1-i/nT);h.push([y,G.topZ(x,y,s)])}
+    for(i=0;i<h.length;i++)pos.push(x,h[i][0],h[i][1]);for(i=h.length-2;i>=0;i--)pos.push(x,-h[i][0],h[i][1])});
+  for(var i=0;i<xs.length-1;i++)for(var j=0;j<m-1;j++){var a=i*m+j,b=a+1,c=a+m,d=c+1;idx.push(a,b,c,b,d,c)}
+  // close the nose and the tail
+  [0,xs.length-1].forEach(function(r){for(var j=0;j<(m-1)/2;j++){var a=r*m+j,b=a+1,c=r*m+m-1-j,d=c-1;if(r){idx.push(a,b,c);if(b!==d)idx.push(b,d,c)}else{idx.push(a,c,b);if(b!==d)idx.push(b,c,d)}}});
+  return {pos:pos,idx:idx,m:m,xs:xs}
+}
+
+function build(V,q,rid,opt){
+  opt=opt||{};var G=shape(V,q,rid),L=[],glass=[],M=shell(G),hW=V.W/2;
+  function nSide(x,z,s){var e=12,dx=(G.sideY(x+e,z)-G.sideY(x-e,z))/(2*e),dz=(G.sideY(x,z+e)-G.sideY(x,z-e))/(2*e);var l=Math.hypot(dx,1,dz);return [-dx/l,s/l,-dz/l]}
+  function nTop(x,y){var e=12,dx=(G.topZ(x+e,y)-G.topZ(x-e,y))/(2*e),dy=(G.topZ(x,y+e)-G.topZ(x,y-e))/(2*e),l=Math.hypot(dx,dy,1);return [-dx/l,-dy/l,1/l]}
+  function push(pts,nrm,k,w){if(pts.length>1)L.push({p:pts,n:nrm,k:k,w:w||1})}
+  function inArch(x,z){return [0,G.WB].some(function(c){return Math.hypot(x-c,z-V.wheel)<V.arch-2})}
+  // draw a side-view line on both sides (or one), clipped to the panel
+  function sideLine(p,k,w,only){var d=dense(p,45);[1,-1].forEach(function(s){if(only&&only!==s)return;var a=[],n=[];d.forEach(function(q){var x=clamp(q[0],G.nose+2,G.back-1),z=q[1],o=G.sect(x),ok=!inArch(x,z)&&z<=o.zt+15;if(!ok){push(a,n,k,w);a=[];n=[];return}z=clamp(z,o.zb,o.ze-4);a.push([x,s*G.sideY(x,z,o),z]);n.push(nSide(x,z,s))});push(a,n,k,w)})}
+  function topLine(p,k,w){var a=[],n=[];dense(p,50).forEach(function(q){a.push([q[0],q[1],G.topZ(q[0],q[1])]);n.push(nTop(q[0],q[1]))});push(a,n,k,w)}
+  function faceLine(p,rear,k,w){var a=[],n=[],f=rear?G.backX:G.frontX,e=15,sg=rear?1:-1;dense(p,50).forEach(function(q){var y=q[0],z=q[1],x=f(y,z);if(a.length&&Math.abs(a[a.length-1][0]-x)>220){push(a,n,k,w);a=[];n=[]}a.push([x,y,z]);var dy=(f(y+e,z)-f(y-e,z))/(2*e),dz=(f(y,z+e)-f(y,z-e))/(2*e);dy=clamp(dy,-3,3);dz=clamp(dz,-3,3);var l=Math.hypot(1,dy,dz);n.push([sg/l,-sg*dy/l,-sg*dz/l])});push(a,n,k,w)}
+  function sideGlass(p,s,kind){var o=ears(p),pos=[];p.forEach(function(q){pos.push(q[0],s*(G.sideY(q[0],q[1])+3),q[1])});glass.push({pos:pos,idx:o,kind:kind||'glass'})}
+  var sh=function(p){return p.map(function(a){return [a[0]+G.sh(a[0]),a[1]]})};
+
+  // outline: sill, arches, roof edge
+  var x,a;a=[];for(x=G.nose+4;x<=G.back-4;x+=16)a.push([x,G.bot(x)+1]);
+  [1,-1].forEach(function(s){var p=[],n=[];a.forEach(function(q){p.push([q[0],s*G.hw(q[0],q[1]),q[1]]);n.push([0,s,0])});push(p,n,'edge',1.5)});
+  [0,G.WB].forEach(function(c){[1,-1].forEach(function(s){var p=[],n=[],r=V.arch+48;for(var t=0;t<=180;t+=6){var x=c+r*Math.cos(t*Math.PI/180),z=V.wheel+r*Math.sin(t*Math.PI/180);if(z<G.bot(x)+2||x<G.nose+40||x>G.back-20)continue;p.push([x,s*G.sideY(x,z),z]);n.push([0,s,0])}push(p,n,'line',.8)})});
+  // roof gutter line, along both sides from the windscreen back
+  [1,-1].forEach(function(s){var p=[],n=[];for(x=G.sT+40;x<=G.back;x+=60){var o=G.sect(x);if(o.zt<V.side.belt+300)break;p.push([x,s*o.ys,o.ze-o.r]);n.push(nSide(x,o.ze-o.r-20,s))}push(p,n,'line',1);
+    p=[];n=[];for(x=G.sT+40;x<=G.back-60;x+=60){o=G.sect(x);if(o.zt<V.side.belt+300)break;p.push([x,s*o.yt,G.topZ(x,o.yt,o)]);n.push([0,s*.6,.8])}push(p,n,'edge',1.2)});
+  // centre outline front to back
+  a=[];var nn=[];G.sil.forEach(function(p,i){var b=G.sil[Math.max(0,i-1)],c=G.sil[Math.min(G.sil.length-1,i+1)],l=Math.hypot(c[0]-b[0],c[1]-b[1])||1;a.push([p[0],0,p[1]]);nn.push([-(c[1]-b[1])/l,0,(c[0]-b[0])/l])});push(a,nn,'mesh',.8);
+
+  // windscreen
+  var S=V.screen,nx=8,ny=12,sg=[],si=[],i,j,rows=[];
+  function scr(u,v){ // u -1..1 across, v 0 bottom..1 top
+    var c=u*u,xb=lerp(S.b,S.bc,c),xt=lerp(G.sT-15,G.sT+(S.tc-S.t)*.6,c),x=lerp(xb,xt,v),o=G.sect(x);var y=u*(o.yt+(o.ys-o.yt)*.35)*S.w/.9*.985;return [x,y,G.topZ(x,y,o)+3]}
+  for(j=0;j<=nx;j++)for(i=0;i<=ny;i++){var g=scr(i/ny*2-1,j/nx);sg.push(g[0],g[1],g[2])}
+  for(j=0;j<nx;j++)for(i=0;i<ny;i++){a=j*(ny+1)+i;si.push(a,a+1,a+ny+1,a+1,a+ny+2,a+ny+1)}
+  glass.push({pos:sg,idx:si,kind:'glass'});
+  (function(){var p=[],n=[],k;function ad(u,v){var g=scr(u,v);p.push(g);n.push(nTop(g[0],g[1]))}
+    for(k=0;k<=16;k++)ad(k/8-1,0);for(k=1;k<=10;k++)ad(1,k/10);for(k=1;k<=16;k++)ad(1-k/8,1);for(k=1;k<=10;k++)ad(-1,1-k/10);push(p,n,'edge',1.5);
+    [[-.55,.05,.1,.12],[.05,.05,.7,.12]].forEach(function(w){p=[];n=[];for(k=0;k<=8;k++)ad(lerp(w[0],w[2],k/8),lerp(w[1],w[3],k/8));push(p,n,'line',.8)})})();
+  // bonnet: shut lines and back edge
+  (function(){var x0=G.nose+190,x1=S.b-30,k,p;[1,-1].forEach(function(s){p=[];for(k=0;k<=10;k++){var x=lerp(x0,x1+60,k/10),o=G.sect(x);p.push([x,s*lerp(o.yt*.94,o.yt*1.0,k/10)])}topLine(p,'line',1)});
+    p=[];for(k=0;k<=16;k++){var u=k/8-1,y=u*G.sect(x1).yt,xx=lerp(S.b-25,S.bc-60,u*u);p.push([xx,y])}topLine(p,'line',1);
+    p=[];for(k=0;k<=16;k++){u=k/8-1;var o=G.sect(x0);p.push([x0+60*u*u-10,u*o.yt*.94])}topLine(p,'line',1)})();
+
+  // cab doors, sliding door, windows
+  var wp=smooth(V.win.concat([V.win[0]]),3);sideLine(wp,'edge',1.3);var gw=wp.slice(0,-1);sideGlass(gw,1);sideGlass(gw,-1);if(V.wdiv)sideLine(V.wdiv,'line',.9);
+  sideLine(smooth(V.door,3),'line',1.2);
+  var SD=V.slide,lim=G.top0(1800)-75-G.sect(1800).r*.6,dt=Math.min(G.doorTop,lim),zb=V.sill+25,bp=SD.b.map(function(p){return [p[0]+G.dd,p[1]]}),xb0=bp[0][0];
+  sideLine([[SD.f,zb],[SD.f,dt-50],[SD.f+50,dt],[xb0-50,dt],[xb0,dt-50]].concat(bp,[[bp[bp.length-1][0],zb],[SD.f,zb]]),'line',1.3,-1);
+  var rl=SD.rail,r1=rl[1]+Math.min(0,G.D);[0,rl[3]].forEach(function(d){sideLine([[rl[0]+G.dd,rl[2]-rl[3]/2+d],[r1,rl[2]-rl[3]/2+d]],'line',.9,-1)});
+  var win=[];V.recess.forEach(function(r,i){var x0=r[0]+(i?G.dd:0),x1=r[1]+(i?G.D:G.dd),z1=r[3];win.push([x0,x1,r[2],z1])});
+  win.forEach(function(r,i){sideLine(roundRect(r[0]-40,r[1]+40,r[2]-45,r[3]+40,90),'line',.7)});
+  // conversion windows: sliding door side, plus one opposite
+  var conv=opt.windows===false?[]:[[0,-1],[0,1]];if(opt.windows!==false&&win[1][1]-win[1][0]>650&&V.id!=='ducato'&&q.LL<3000)conv.push([1,-1],[1,1]);
+  conv.forEach(function(c){var r=win[c[0]],w=Math.min(r[1]-r[0]-60,1050),m=(r[0]+r[1])/2,p=roundRect(m-w/2,m+w/2,Math.max(r[2]+20,r[3]-560),r[3]-20,70);sideLine(p,'edge',1.2,c[1]);sideGlass(p.slice(0,-1),c[1])});
+  V.lines.forEach(function(p){sideLine(smooth(sh(p),3),'line',.75)});
+  V.clad.forEach(function(p){var c=sh(p);sideLine(c.concat([c[0]]),'line',.75)});
+  // lights
+  var hd=smooth(V.head.concat([V.head[0]]),3);sideLine(hd,'lamp',1.3);[1,-1].forEach(function(s){sideGlass(hd.slice(0,-1),s,'lamp')});
+  var tlp=V.tailL.map(function(p){return [Math.min(p[0]+G.D,G.back-8),p[1]]});sideLine(tlp.concat([tlp[0]]),'rear',1.3);[1,-1].forEach(function(s){sideGlass(tlp,s,'rear')});
+  // front face: grille, bumper intake, plate, fog lamps
+  var gz=V.grille.z,gw2=hW*V.grille.w;faceLine(roundRect(-gw2,gw2,gz[0],gz[1],Math.min(50,(gz[1]-gz[0])/2.2)),0,'line',1.1);
+  for(i=1;i<4;i++){var z=lerp(gz[0],gz[1],i/4);faceLine([[-gw2*.93,z],[gw2*.93,z]],0,'line',.7)}
+  var iz=[Math.max(G.sil[0][1]+30,gz[0]-330),gz[0]-190];faceLine(roundRect(-gw2*.95,gw2*.95,iz[0],iz[1],45),0,'line',.9);
+  faceLine(roundRect(-260,260,gz[0]-160,gz[0]-49,8),0,'line',.8);
+  [1,-1].forEach(function(s){var p=[],cy=s*hW*.74,cz=V.fog[1];for(var t=0;t<=360;t+=30)p.push([cy+V.fog[2]*Math.cos(t*Math.PI/180),cz+V.fog[2]*Math.sin(t*Math.PI/180)]);faceLine(p,0,'line',.9)});
+  var zl=G.sil[0][1]+12;faceLine([[-hW*.8,zl],[hW*.8,zl]],0,'edge',1.4);var zq=G.sil[G.sil.length-1][1]+60;faceLine([[-hW*.93,zq],[hW*.93,zq]],1,'edge',1.3);
+  // rear face: doors, windows, hinges, plate, bumper
+  var rw=V.rearW/2+45,rz0=V.floor-25,oR=G.sect(G.back-300),rTop=Math.min(V.floor+G.R.LH-20,G.sil.reduce(function(m,p){return p[0]>G.back-420?Math.max(m,p[1]):m},0)-90),tw=Math.min(rw,G.hw(G.xr,rTop)-75);
+  function rx(y,z){return y*lerp(1,tw/rw,clamp((z-V.side.belt)/(rTop-V.side.belt),0,1))}
+  function rl2(p,k,w){faceLine(p.map(function(q){return [rx(q[0],q[1]),q[1]]}),1,k,w)}
+  rl2(dense([[-rw,rz0],[-rw,rTop-60],[-rw+60,rTop],[rw-60,rTop],[rw,rTop-60],[rw,rz0],[-rw,rz0]],80),'line',1.3);rl2([[0,rz0],[0,rTop]],'line',1.2);
+  var rwz=[V.win[V.win.length-1][1]+40,Math.min(rTop-90,V.recess[0][3]+20)];
+  [1,-1].forEach(function(s){var p=roundRect(70,rw-90,rwz[0],rwz[1],70).map(function(q){return [s*q[0],q[1]]});rl2(p,'edge',1.1);
+    var pp=p.slice(0,-1),pos=[],o=ears(pp);pp.forEach(function(q){var y=rx(q[0],q[1]);pos.push(G.backX(y,q[1])+3,y,q[1])});glass.push({pos:pos,idx:o,kind:'glass'});
+    [rz0+180,rwz[0]-60,rTop-160].forEach(function(z){rl2([[s*(rw-60),z-35],[s*(rw+22),z-35],[s*(rw+22),z+35],[s*(rw-60),z+35]],'line',.8)})});
+  faceLine(roundRect(-260,260,rz0+150,rz0+261,8),1,'line',.8);rl2([[-150,rz0+330],[-40,rz0+330]],'line',1);
+  faceLine([[-hW*.86,rz0-60],[hW*.86,rz0-60]],1,'line',1);
+  // handles, mirrors, side roof ribs
+  V.handles.forEach(function(h){sideLine(roundRect(h[0]-70,h[0]+70,h[1]-17,h[1]+17,15),'line',.8,h===V.handles[1]?-1:0)});
+  if(V.ribs)for(i=0;i<V.ribs;i++){var yy=lerp(-.62,.62,i/(V.ribs-1))*hW;topLine([[G.sT+330,yy],[G.xr-120,yy]],'line',.55)}
+  else [-.6,-.3,.3,.6].forEach(function(t){topLine([[G.sT+420,t*hW*G.R.top],[G.xr-160,t*hW*G.R.top]],'line',.45)});
+  // wire mesh: hoops and stringers from the shell itself
+  var m=M.m,want=G.nose+60;M.xs.forEach(function(xv,r){if(xv<want)return;want=xv+(xv<900?130:230);var p=[],n=[];for(j=0;j<m;j++){var k=(r*m+j)*3;p.push([M.pos[k],M.pos[k+1],M.pos[k+2]]);var y=p[j][1],zz=p[j][2],o=G.sect(xv);n.push(Math.abs(y)<=o.yt?nTop(xv,y):nSide(xv,Math.min(zz,o.ze-15),y>0?1:-1))}push(p,n,'mesh',.6)});
+  [2,4,6,8,10].forEach(function(j){[j,m-1-j].forEach(function(jj){var p=[],n=[];M.xs.forEach(function(xv,r){if(r%2&&r<M.xs.length-1)return;var k=(r*m+jj)*3;p.push([M.pos[k],M.pos[k+1],M.pos[k+2]]);n.push([0,jj<m/2?1:-1,0])});push(p,n,'mesh',.6)})});
+
+  // solid bits: mirrors and wheels
+  var mi=V.mirror,mir=[];[1,-1].forEach(function(s){var y0=G.sideY(mi[0],mi[1]),y1=V.Wm/2;mir.push({x0:mi[0]-mi[3]/2,x1:mi[0]+mi[3]/2,y0:s>0?Math.max(y0+20,y1-215):-y1,y1:s>0?y1:-Math.max(y0+20,y1-215),z0:mi[1]-mi[2]/2,z1:mi[1]+mi[2]/2,arm:[mi[0],s*y0,mi[1]-mi[2]*.3]})});
+  var wheels=[];[0,G.WB].forEach(function(c){[1,-1].forEach(function(s){wheels.push({x:c,y:s*(hW*.985-112),z:V.wheel,r:V.wheel,w:215,s:s})})});
+  return {G:G,body:M,lines:L,glass:glass,mirrors:mir,wheels:wheels,win:win,name:V.make+' '+V.name}
+}
+return {build:build,shape:shape,ears:ears,tab:tab,lerp:lerp,clamp:clamp,roundRect:roundRect,smooth:smooth,dense:dense}
+})();
+if(typeof module!=='undefined')module.exports=VanBuild;
+</script>
+<script>/* Fits a camper interior, roof kit, electrics and wiring inside a model from VanBuild.build. Millimetres. */
+var VanFit=(function(){
+'use strict';
+var INTERIORS=[
+ {id:'day',name:'Day van',ok:function(){return true}},
+ {id:'bed',name:'Rear bed',ok:function(q){return q.LL>2300}},
+ {id:'shower',name:'With shower',ok:function(q,R){return q.LL>=3000&&R.LH>=1700}},
+ {id:'kitchen',name:'Kitchen at the back',ok:function(q){return q.LL>2300}},
+ {id:'empty',name:'Empty',ok:function(){return true}}];
+function fit(m,kind){
+  var G=m.G,V=G.V,q=G.q,R=G.R,F=V.floor+25,LH=R.LH,P=[],W=[],X0=Math.max(G.xb+60,V.slide.f+25),X1=G.xr-45,D1=V.slide.b[0][0]+G.dd,low=LH<1300;
+  function wall(x0,x1,z0,z1){var b=1e9;for(var i=0;i<=4;i++){var x=x0+(x1-x0)*i/4;b=Math.min(b,G.sideY(x,z0),G.sideY(x,z1))}return Math.min(b-45,V.LW/2)}
+  function wz(x0,x1,z){return wall(x0,x1,z,z)}
+  function ceil(x0,x1,y){return Math.min(G.topZ(x0,y),G.topZ(x1,y))-55}
+  // side: 1 = driver's side wall, -1 = door side wall, 0 = free standing. d is depth from the wall
+  function box(id,name,g,c,x0,x1,y0,y1,z0,z1,label){P.push({id:id,name:name,g:g,c:c,label:label,x:[x0,x1],z:[z0,z1],y:[[y0,y1],[y0,y1]]});return P[P.length-1]}
+  function wbox(id,name,g,c,x0,x1,s,d,z0,z1,label){z1=Math.min(z1,ceil(x0,x1,wz(x0,x1,z1)-20));var a=wz(x0,x1,z0),b=wz(x0,x1,z1),n=a-d;
+    P.push({id:id,name:name,g:g,c:c,label:label,x:[x0,x1],z:[z0,z1],y:s>0?[[n,a],[Math.min(n,b-60),b]]:[[-a,-n],[-b,-Math.min(n,b-60)]]});return P[P.length-1]}
+  function mid(p){return [(p.x[0]+p.x[1])/2,(p.y[0][0]+p.y[0][1]+p.y[1][0]+p.y[1][1])/4,(p.z[0]+p.z[1])/2]}
+  var wood='wood',soft='soft',top='top',metal='metal';
+
+  // floor, wheel boxes, cab
+  box('floor','Floor','floor','floor',G.xb,G.xr,-V.LW/2+15,V.LW/2-15,V.floor-12,V.floor+18);
+  [1,-1].forEach(function(s){var a=wz(q.WB-300,q.WB+300,V.floor+200);P.push({id:'arch',name:'Wheel box',g:'floor',c:'arch',x:[Math.max(q.WB-V.arch-20,G.xb),Math.min(q.WB+V.arch+20,G.xr)],z:[V.floor,Math.max(V.wheel+V.arch+30,V.floor+180)],y:s>0?[[V.AW/2,a],[V.AW/2,a]]:[[-a,-V.AW/2],[-a,-V.AW/2]]})});
+  var sx=V.slide.f-(low?640:610),cf=V.floor-(V.floor>600?40:0),sw=Math.min(520,G.sideY(sx,1000)-250),seatY=sw/2+Math.min(230,(G.sideY(sx,1000)-90-sw)*.9);
+  [1,-1].forEach(function(s){var y=s*seatY,n=s>0?'Driver\'s seat':'Passenger seat',id=s>0?'driver':'pass';
+    box(id,'Seat base','cab',metal,sx+60,sx+430,y-190,y+190,cf+15,cf+(low?170:250));box(id,n,'cab',soft,sx,sx+500,y-sw/2,y+sw/2,cf+(low?170:250),cf+(low?290:400));
+    P.push({id:id,name:n,g:'cab',c:soft,x:[sx+430,sx+560],x2:[sx+520,sx+630],z:[cf+(low?290:400),cf+(low?800:940)],y:[[y-sw/2,y+sw/2],[y-sw/2+50,y+sw/2-50]]});
+    P.push({id:id,name:'Head rest',g:'cab',c:soft,x:[sx+530,sx+620],x2:[sx+545,sx+625],z:[cf+(low?820:965),cf+(low?980:1130)],y:[[y-130,y+130],[y-120,y+120]]})});
+  var dx=V.win[V.win.length-1][0]-60,dz=V.win[V.win.length-1][1]-10,dw=G.sideY(dx,dz-150)-80;P.push({id:'dash',name:'Dashboard',g:'cab',c:metal,x:[dx-170,dx+210],x2:[dx-120,dx+170],z:[dz-330,dz-30],y:[[-dw,dw],[-dw+15,dw-15]]});
+
+  var out=wall(X0,X1,F,F+700),uH=low?560:860,uD=low?380:430,bayX,bayY,bayZ=F,kx=X0+200,tank,fr;
+  function units(x0,x1){var n=Math.max(1,Math.round((x1-x0)/560)),i,w=(x1-x0)/n;for(i=0;i<n;i++)wbox('unit',['Sink unit','Hob unit','Cupboard','Cupboard','Cupboard','Cupboard'][i],'furn',wood,x0+i*w,x0+(i+1)*w,1,uD,F,F+uH-35,i===0?'Kitchen':0);
+    wbox('worktop','Worktop','furn',top,x0,x1,1,uD+20,F+uH-35,F+uH);
+    var a=wz(x0,x1,F+uH);box('sink','Sink','furn',metal,x0+w/2-170,x0+w/2+170,a-uD+70,a-90,F+uH,F+uH+12);if(n>1)box('hob','Hob','furn',metal,x0+w*1.5-170,x0+w*1.5+170,a-uD+70,a-90,F+uH,F+uH+22);
+    if(LH>1600)wbox('locker','High lockers','furn',wood,x0,x1,1,330,F+LH-430,F+LH-90)}
+  function electrics(x,y,z){
+    function e(id,name,a,b,c,d,h,l){return box(id,name,'elec',id,x+a,x+b,y+c,y+d,z+8,z+8+h,l)}
+    return {batt:e('batt','280 Ah lithium battery',0,520,0,240,220,'Battery'),inv:e('inv','Inverter',40,430,285,505,105,'Inverter'),chg:e('chg','Mains charger',0,235,540,670,75,'Mains charger'),mppt:e('mppt','Solar charger',262,448,540,670,70,'Solar charger'),dcdc:e('dcdc','DC to DC charger',462,592,300,486,70,'DC to DC'),fuse:e('fuse','Fuse box',470,595,540,670,85,'Fuse box')}}
+  function fridge(x,y){return box('fridge','Compressor fridge, 65 litre chest','elec','fridge',x,x+700,y,y+430,F,F+470,'Fridge')}
+  if(kind==='day'){
+    var b0=X1-1230,by0=-wall(b0,X1,F,F+400),ed=X1-(low?0:480);var fx=X0+(low?-65:10);units(Math.min(fx+715,X1-(low?700:1100)),ed);
+    fr=fridge(fx,wall(fx,X0+710,F,F+470)-435);if(!low)wbox('ward','Wardrobe','furn',wood,ed,X1,1,uD+20,F,F+Math.min(LH-110,1900),'Wardrobe');
+    var by1=out-uD-45,h=low?330:400;P.push({id:'bench',name:'Bench seat, folds to a bed',g:'furn',c:wood,x:[b0,b0+620],z:[F,F+h-90],y:[[by0,by1],[by0,by1]]});
+    box('bench','Seat cushion','furn',soft,b0-20,b0+620,by0+8,by1,F+h-90,F+h+20,'Seat and bed');P.push({id:'bench',name:'Back rest',g:'furn',c:soft,x:[b0+560,b0+680],x2:[b0+640,b0+750],z:[F+h+20,F+h+(low?420:560)],y:[[by0+20,by1-10],[by0+50,by1-10]]});
+    box('bench','Rear cushion','furn',soft,b0+760,X1,by0+8,by1,F+h-60,F+h+20);
+    bayX=b0+10;bayY=-V.AW/2+20;tank=low?null:box('fresh','Fresh water tank','elec','fresh',X1-430,X1-20,-V.AW/2+20,-V.AW/2+720,F,F+240,'Fresh water');
+    if(low)bayZ=F;
+  }else if(kind==='bed'||kind==='shower'){
+    var cross=V.LW>=1800||(kind==='shower'&&V.LW>=1760),bl=cross?1410:1880,bh=LH>1600?780:560,bx=X1-bl;
+    if(bx-X0<620){bl=X1-X0-620;bx=X1-bl}
+    var w0=wall(bx,X1,F+bh-60,F+bh+130);box('bed','Bed base','furn',wood,bx,X1,-w0,w0,F+bh-60,F+bh);box('bed',cross?'Bed across the van':'Bed along the van','furn',soft,bx+10,X1-10,-w0+20,w0-20,F+bh,F+bh+130,'Bed');
+    [bx,X1-40].forEach(function(x,i){if(!i)box('bed','Bed end panel','furn',wood,x,x+25,-w0,w0,F,F+bh-60)});
+    fr=fridge(bx+40,-V.AW/2+20);
+    var kx0=X0+10;if(kind==='shower'){var sh=ceil(X0,X0+720,500),sg=wbox('shower','Shower room','furn','shower',X0+10,X0+730,1,770,F,sh,'Shower');var a=wz(X0+10,X0+730,F);box('tray','Shower tray and toilet','furn',metal,X0+60,X0+680,a-720,a-60,F,F+70);kx0=X0+750}
+    if(bx-kx0>420)units(kx0,bx-15);kx=kx0;
+    bayX=X1-640;bayY=-V.AW/2+20;tank=box('fresh','Fresh water tank','elec','fresh',X1-420,X1-20,V.AW/2-340,V.AW/2-20,F,F+400,'Fresh water');
+    if(LH>1600){wbox('locker','High lockers','furn',wood,bx,X1-260,1,300,F+LH-420,F+LH-130);wbox('locker','High lockers','furn',wood,bx,X1-260,-1,300,F+LH-420,F+LH-130)}
+  }else if(kind==='kitchen'){
+    var k0=X1-600,ww=wall(k0,X1,F,F+uH);box('unit','Kitchen across the back','furn',wood,k0,X1,-ww,ww,F,F+uH-35,'Kitchen');box('worktop','Worktop','furn',top,k0-15,X1,-ww,ww,F+uH-35,F+uH);box('sink','Sink','furn',metal,k0+120,k0+470,-520,-140,F+uH,F+uH+12);box('hob','Hob','furn',metal,k0+120,k0+470,140,520,F+uH,F+uH+22);
+    var c1=k0-20,c0=X0+10,cw=wall(c0,c1,F,F+430);box('bench','Seat and bed base','furn',wood,c0,c1,cw-900,cw,F,F+330);box('bench','Seat and bed','furn',soft,c0,c1,cw-900,cw-5,F+330,F+440,'Seat and bed');
+    if(k0-D1>520){var c2=wall(D1+30,k0-20,F,F+430);box('bench2','Second seat','furn',wood,D1+30,k0-20,-c2,-c2+480,F,F+330);box('bench2','Second seat','furn',soft,D1+30,k0-20,-c2+5,-c2+480,F+330,F+440)}
+    bayX=Math.min(c0+40,q.WB-V.arch-640);if(bayX<c0)bayX=c0+10;bayY=Math.max(cw-890,V.AW/2-690);kx=c0+300;fr=box('fridge','Compressor fridge, 65 litre chest','elec','fridge',Math.min(bayX+660,c1-720),Math.min(bayX+660,c1-720)+700,bayY,bayY+430,F,F+325,'Fridge');
+    fr.z=[F,F+325];tank=box('fresh','Fresh water tank','elec','fresh',X1-440,X1-30,-330,330,F,F+270,'Fresh water');if(LH>1600)wbox('locker','High lockers','furn',wood,c0,c1,1,330,F+LH-430,F+LH-90);
+  }else{bayX=X1-650;bayY=-V.AW/2+30;var fx0=X0-(low?65:0);fr=fridge(fx0,wall(fx0,fx0+700,F,F+470)-440);tank=q.LL>2300?box('fresh','Fresh water tank','elec','fresh',X1-420,X1-20,V.AW/2-340,V.AW/2-20,F,F+400,'Fresh water'):null}
+  var E=electrics(bayX,bayY,bayZ);
+  var waste=q.LL>2000?box('waste','Waste water tank, under the floor','elec','waste',D1-950,D1-250,-330,330,V.floor-215,V.floor-35,'Waste water'):null;
+  var py=-seatY;var heat=box('heat','Diesel heater, 2 kW, under the seat','elec','heat',sx+80,sx+390,py-60,py+60,cf+20,cf+142,'Diesel heater');
+  var szz=F+uH+(LH>1600?170:low?110:230),scx=kx+260,sy=wz(scx,scx+182,szz+114)-14;if(low){szz=F+uH+60}
+  sy=wz(scx,scx+182,szz+114)-14;var scr=box('screen','Bulkhead-Pwr screen','elec','screen',scx,scx+182,sy-22,sy,szz,szz+114,'Bulkhead screen');
+
+  // roof kit
+  var rx=G.sT+200;while(rx<X1&&G.top0(rx)<G.H-30)rx+=20;var rEnd=G.xr-70;while(rEnd>rx&&G.top0(rEnd)<G.H-(V.id==='caddy'?70:45))rEnd-=20;
+  var vx=Math.max(rx+20,V.slide.f+(kind==='shower'?40:60));if(vx-rx>720)vx=vx;var roofZ=function(x,y){return G.topZ(x,y)};
+  var vent=low?null:box('vent','Roof vent, 40 cm','roof','vent',vx,vx+400,-200,200,Math.min(roofZ(vx,0),roofZ(vx+400,0))-6,roofZ(vx+200,0)+85,'Roof vent');
+  var p0=low?rx:vx+440,flat=1e9;for(var x=p0;x<rEnd;x+=100){var o=G.sect(x);flat=Math.min(flat,o.yt*2+30)}
+  var best=null,T=[[1480,670,175],[1200,540,120],[1010,510,100]];
+  T.forEach(function(t){[[t[0],t[1]],[t[1],t[0]]].forEach(function(o){var ac=Math.floor((flat+20)/(o[1]+20)),al=Math.floor((rEnd-p0+20)/(o[0]+20));if(ac<1||al<1)return;for(var l=1;l<=al;l++)for(var a=1;a<=ac;a++){var n=l*a,w=n*t[2];if(w>(q.LL<3000?400:540)||n>(low?1:4))continue;var sc=w-40*n;if(!best||sc>best.sc)best={sc:sc,w:w,n:n,l:o[0],d:o[1],al:l,ac:a,t:t[2]}}})});
+  var panels=[];if(best)for(var i=0;i<best.al;i++)for(var j=0;j<best.ac;j++){var a0=p0+i*(best.l+20),b=-(best.ac*(best.d+20)-20)/2+j*(best.d+20),zz=Math.max(roofZ(a0,0),roofZ(a0+best.l,0),roofZ(a0+best.l/2,0))+30;panels.push(box('panel','Solar panel, about '+best.t+' W','roof','panel',a0,a0+best.l,b,b+best.d,zz,zz+35,!i&&!j?'Solar, '+best.w+' W':0))}
+  var ax0=V.slide.f-(low?0:120),aL=Math.min(low?1500:q.LL>3400?3500:q.LL>2700?2600:2300,rEnd-ax0),oo=G.sect(ax0+aL/2),aw0=G.sideY(ax0+aL/2,oo.ze-oo.r-10);
+  var az=oo.ze-oo.r-25,awn=box('awning','Awning','roof','awning',ax0,ax0+aL,-aw0-100,-aw0+2,az-40,az+65,'Awning');
+  var shx=Math.min(G.xr-330,q.WB+V.arch+90),shz=V.floor+260,shy=G.sideY(shx,shz),shore=box('shore','Mains hook-up inlet','roof','shore',shx-50,shx+50,shy-6,shy+34,shz-60,shz+60,'Mains hook-up');
+
+  // light strips
+  var ls=[];for(x=X0+60;x<=X1-60;x+=60){var so=G.sect(x);ls.push([x,Math.min(so.yt*.62,V.LW/2-360),G.topZ(x,so.yt*.62,so)-85])}
+  var la=[];for(x=ax0+60;x<=ax0+aL-60;x+=60)la.push([x,-aw0-60,az-50]);
+  var lights=[{id:'cabin',name:'Cabin lights (WLED)',p:ls},{id:'awn',name:'Awning lights (WLED)',p:la}];
+
+  // cables: along the floor edge on the driver's side, up and down from there
+  var ty=wall(X0,X1,F,F+100)-25,fz=F+14,arch=function(x){return Math.abs(x-q.WB)<V.arch+25};
+  function drop(x,z){return Math.max(z,x>0&&arch(x)?0:0)}
+  function route(a,b){var ta=Math.min(ty,V.AW/2-22);return [a,[a[0],a[1],fz],[a[0],ta,fz],[b[0],ta,fz],[b[0],b[1],fz],b]}
+  function wire(id,name,c,p){W.push({id:id,name:name,c:c,p:p})}
+  function cen(k){var c=mid(E[k]);return [c[0],c[1],E[k].z[1]]}
+  var B0=cen('batt'),FU=cen('fuse');
+  if(panels.length){var gx=panels[panels.length-1].x[1]-60,gy=Math.min(G.sect(gx).yt-60,V.LW/2-60),gz=roofZ(gx,gy)-20,mz=F+700,c=cen('mppt'),wy=function(z){return wz(gx,gx,z)-8},ta=Math.min(ty,V.AW/2-22),ah=arch(gx)?V.wheel+V.arch+50:fz;var pth=[];panels.forEach(function(p,i){if(!i)pth.push(mid(p))});pth.push([gx,0,panels[0].z[0]-8],[gx,gy,gz+12],[gx,wy(gz-90),gz-90],[gx,wy(mz),mz],[gx,wy(ah),ah]);if(ah>fz)pth.push([gx,ta,ah]);pth.push([gx,ta,fz],[c[0],ta,fz],[c[0],c[1],fz],c);wire('solar','Solar',"solar",pth)}
+  wire('solarb','Solar charger to battery','charge',[cen('mppt'),[cen('mppt')[0],B0[1]+30,cen('mppt')[2]+60],[B0[0]+30,B0[1],B0[2]+20],B0]);
+  wire('alt','Van battery to DC to DC charger','charge',route([-150,V.W*.22,V.floor+150],cen('dcdc')).map(function(p,i){return i===1||i===2?[p[0]+(i>0?330:0),i===2?Math.min(ty,V.AW/2-22):p[1],i===1?V.floor-30:V.floor-30]:i===3||i===4?[p[0],p[1],i===3?fz:fz]:p}));
+  wire('shore','Mains hook-up','mains',[[shx,shy-10,shz],[shx,Math.min(shy-60,wz(shx,shx,shz)),shz],[shx,Math.min(ty,V.AW/2-22),shz],[shx,Math.min(ty,V.AW/2-22),fz],[cen('chg')[0],Math.min(ty,V.AW/2-22),fz],[cen('chg')[0],cen('chg')[1],fz],cen('chg')]);
+  wire('main','Battery to fuse box','load',[B0,[B0[0],B0[1],B0[2]+45],[FU[0],B0[1],B0[2]+45],[FU[0],FU[1],B0[2]+45],FU]);
+  wire('inv','Battery to inverter','load',[B0,[B0[0]-60,B0[1],B0[2]+25],[cen('inv')[0],cen('inv')[1],B0[2]+25],cen('inv')]);
+  var fm=mid(fr);wire('fr','Fridge','load',route(FU,[fm[0],fm[1],fr.z[0]+60]));var hm=mid(heat);wire('heat','Heater','load',route(FU,hm));
+  var sm=mid(scr);var up=function(x,z0,z1){var a=[];[z0,(z0+z1)/2,z1].forEach(function(z){a.push([x,Math.min(wz(x,x,z)-8,V.LW/2),z])});return a};
+  wire('scr','Screen','load',route(FU,[scx+91,Math.min(ty,V.AW/2-22),fz]).slice(0,4).concat(up(scx+91,F+60,szz-20),[sm]));
+  var l0=ls[0];wire('lit','Cabin lights','load',route(FU,[l0[0]+30,ty,fz]).slice(0,4).concat(up(l0[0]+30,F+60,Math.min(l0[2]-110,G.sect(l0[0]).ze-G.sect(l0[0]).r)),[l0]));
+  return {parts:P,wires:W,lights:lights,watts:best?best.w:0,panels:panels.length,interior:kind,X0:X0,X1:X1,F:F,heater:heat}
+}
+/* eight corners of a part, bottom ring then top ring */
+function corners(p){var a=p.x,b=p.x2||p.x,y=p.y,z=p.z;return [[a[0],y[0][0],z[0]],[a[1],y[0][0],z[0]],[a[1],y[0][1],z[0]],[a[0],y[0][1],z[0]],[b[0],y[1][0],z[1]],[b[1],y[1][0],z[1]],[b[1],y[1][1],z[1]],[b[0],y[1][1],z[1]]]}
+return {fit:fit,INTERIORS:INTERIORS,corners:corners}
+})();
+if(typeof module!=='undefined')module.exports=VanFit;
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},stage=$('stage'),cv=$('c');
+if(!window.THREE){$('sub').textContent='';$('err').hidden=false;$('err').textContent='The 3D library could not load. Check the connection and open the page again.';return}
+var T=THREE,still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var st={van:'vivaro-a',len:'lwb',roof:'std',int:'day',view:'3d',az:-2.42,el:.36,zoom:1,px:0,py:0,
+ on:{body:1,mesh:1,furn:1,elec:1,roof:1,wires:1,lights:1,labels:1,dims:0}};
+try{var sv=JSON.parse(localStorage.getItem('vans-pick')||'null');if(sv&&VANS.some(function(v){return v.id===sv.van})){st.van=sv.van;st.len=sv.len;st.roof=sv.roof;st.int=sv.int}}catch(e){}
+if(stage.clientWidth<520)st.on.labels=0;
+var ren;try{ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){$('sub').textContent='';$('err').hidden=false;$('err').textContent='This browser has 3D graphics turned off, so the models cannot be drawn.';return}
+ren.setClearColor(0,0);ren.sortObjects=true;
+var scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,60000),pc=new T.PerspectiveCamera(26,1,100,60000),C=cam;
+var U={res:{value:new T.Vector2(1,1)},cut:{value:1e6},px:{value:1},persp:{value:1},vd:{value:new T.Vector3()}};
+var COL={wood:'#D9B98A',soft:'#8FA6CC',top:'#F2E8D2',metal:'#A9B4C6',floor:'#45608F',arch:'#5F7AA8',shower:'#9ADBE8',batt:'#3ECF8E',inv:'#FF8F3F',chg:'#FF8F3F',mppt:'#E9CF94',dcdc:'#5FB7FF',fuse:'#F5F1E6',fridge:'#7FD1FF',fresh:'#4C9DFF',waste:'#8C93A3',heat:'#FF6B6B',screen:'#E9CF94',vent:'#C9D2E0',panel:'#2F6BFF',awning:'#E9CF94',shore:'#FF8F3F',
+ solar:'#FFD75E',charge:'#3ECF8E',load:'#7FD1FF',mains:'#FF8F3F'};
+function v3(p){return new T.Vector3(p[0],p[2],-p[1])}
+
+// thick lines that fade where they run round the far side
+var LV='attribute vec3 a;attribute vec3 b;attribute vec3 na;attribute vec3 col;attribute vec2 wa;uniform vec2 res;uniform float px,persp;uniform vec3 vd;varying vec4 vc;varying float hy;'+
+'void main(){vec4 A=projectionMatrix*modelViewMatrix*vec4(a,1.),B=projectionMatrix*modelViewMatrix*vec4(b,1.);vec2 s=(B.xy/B.w-A.xy/A.w)*res;float l=length(s);vec2 d=l>.001?s/l:vec2(1.,0.);vec2 n=vec2(-d.y,d.x);vec4 p=position.x>.5?B:A;p.xy+=(n*position.y*wa.x*px+d*(position.x-.5)*.6*px)/res*p.w;p.z-=.0004*p.w;gl_Position=p;'+
+'vec3 w=mix(a,b,position.x);vec3 v=mix(vd,normalize(cameraPosition-w),persp);float f=length(na)>.1?smoothstep(-.25,.2,dot(normalize(na),v)):1.;vc=vec4(col,wa.y*mix(.2,1.,f));hy=w.y;}';
+var LF='precision mediump float;uniform float cut;varying vec4 vc;varying float hy;void main(){if(hy>cut)discard;gl_FragColor=vc;}';
+function lines(segs,cutable){ // seg: a,b,n,col,w,alpha
+  var g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array([0,-1,0,1,-1,0,1,1,0,0,1,0]),3));g.setIndex([0,1,2,0,2,3]);
+  var n=segs.length,A=new Float32Array(n*3),B=new Float32Array(n*3),N=new Float32Array(n*3),K=new Float32Array(n*3),W=new Float32Array(n*2),c=new T.Color();
+  segs.forEach(function(s,i){var j=i*3;A.set([s[0][0],s[0][2],-s[0][1]],j);B.set([s[1][0],s[1][2],-s[1][1]],j);if(s[2])N.set([s[2][0],s[2][2],-s[2][1]],j);c.set(s[3]);K.set([c.r,c.g,c.b],j);W.set([s[4],s[5]],i*2)});
+  [['a',A,3],['b',B,3],['na',N,3],['col',K,3],['wa',W,2]].forEach(function(q){g.setAttribute(q[0],new T.InstancedBufferAttribute(q[1],q[2]))});g.instanceCount=n;
+  var m=new T.Mesh(g,new T.ShaderMaterial({vertexShader:LV,fragmentShader:LF,uniforms:{res:U.res,px:U.px,persp:U.persp,vd:U.vd,cut:cutable?U.cut:{value:1e6}},transparent:true,depthWrite:false,side:T.DoubleSide}));m.frustumCulled=false;m.renderOrder=5;return m}
+var SV='varying vec3 n,w;void main(){n=normal;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}';
+var SF='precision mediump float;uniform vec3 col,vd;uniform float al,rim,cut,persp,lit;uniform vec3 outw;varying vec3 n,w;void main(){if(w.y>cut)discard;vec3 N=normalize(n),v=normalize(mix(vd,normalize(cameraPosition-w),persp));float f=pow(1.-abs(dot(N,v)),2.2);float s=mix(1.,.62+.38*abs(dot(N,normalize(vec3(-.35,.85,.4)))),lit);float o=length(outw)>.1?smoothstep(-.12,.2,dot(outw,v)):1.;gl_FragColor=vec4(col*s,(al+rim*f)*o);}';
+function mat(c,al,rim,o){o=o||{};return new T.ShaderMaterial({vertexShader:SV,fragmentShader:SF,uniforms:{col:{value:new T.Color(c)},al:{value:al},rim:{value:rim},lit:{value:o.lit?1:0},outw:{value:new T.Vector3(o.out||0,0,0)},cut:o.nocut?{value:1e6}:U.cut,persp:U.persp,vd:U.vd},transparent:true,depthWrite:!!o.dw,side:T.DoubleSide,polygonOffset:!!o.dw,polygonOffsetFactor:1,polygonOffsetUnits:1})}
+function mesh(pos,idx,m,ro){var g=new T.BufferGeometry(),p=new Float32Array(pos.length);for(var i=0;i<pos.length;i+=3){p[i]=pos[i];p[i+1]=pos[i+2];p[i+2]=-pos[i+1]}g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();var o=new T.Mesh(g,m);o.renderOrder=ro||0;return o}
+var FACES=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]],EDG=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function boxMesh(ps,m,ro){var pos=[],idx=[];ps.forEach(function(p){var c=VanFit.corners(p);FACES.forEach(function(f){var k=pos.length/3;f.forEach(function(i){pos.push(c[i][0],c[i][1],c[i][2])});idx.push(k,k+1,k+2,k,k+2,k+3)})});return mesh(pos,idx,m,ro)}
+
+var G={},cur=null,root=null,dots=[],labels=[],dimL=[];
+function dispose(o){o.traverse(function(m){if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()})}
+function vanOf(){var v=VANS.find(function(v){return v.id===st.van}),q=v.variants.find(function(q){return q.id===st.len})||v.variants[v.variants.length>1?1:0];st.len=q.id;if(q.r.indexOf(st.roof)<0)st.roof=q.r[0];var it=VanFit.INTERIORS.find(function(i){return i.id===st.int});if(!it||!it.ok(q,v.roofs[st.roof]))st.int='day';return [v,q]}
+function make(){
+  var o=vanOf(),V=o[0],q=o[1],m=VanBuild.build(V,q,st.roof),f=VanFit.fit(m,st.int);if(root){scene.remove(root);dispose(root)}
+  root=new T.Group();G={};['body','mesh','furn','elec','roof','wires','lights','dims'].forEach(function(k){G[k]=new T.Group();root.add(G[k])});scene.add(root);cur={V:V,q:q,m:m,f:f};
+  // shell
+  G.body.add(mesh(m.body.pos,m.body.idx,mat('#A9C0E6',.045,.3),4));
+  var gm={glass:mat('#8FD0FF',.13,.22),lamp:mat('#FFF1C9',.3,.2,{out:-1}),rear:mat('#FF6B6B',.32,.2,{out:1})};m.glass.forEach(function(g){G.body.add(mesh(g.pos,g.idx,gm[g.kind],4))});
+  var S=[],Me=[],lc={edge:['#F5F1E6',.95],line:['#C9D2E0',.8],lamp:['#FFF1C9',1],rear:['#FF8A8A',1],mesh:['#8FB0E8',.22]};
+  m.lines.forEach(function(l){var c=lc[l.k],t=l.k==='mesh'?Me:S;for(var i=1;i<l.p.length;i++)t.push([l.p[i-1],l.p[i],l.n[i],c[0],l.w*1.15,c[1]])});
+  // mirrors and wheels
+  var mb=m.mirrors.map(function(b){return {x:[b.x0,b.x1],y:[[b.y0,b.y1],[b.y0,b.y1]],z:[b.z0,b.z1]}});G.body.add(boxMesh(mb,mat('#0C1A34',.5,.2,{lit:1}),3));mb.forEach(function(b){var c=VanFit.corners(b);EDG.forEach(function(e){S.push([c[e[0]],c[e[1]],null,'#C9D2E0',1,.7])})});m.mirrors.forEach(function(b){S.push([b.arm,[b.arm[0],b.arm[1]>0?b.y0:b.y1,b.arm[2]],null,'#C9D2E0',2.4,.7])});
+  m.wheels.forEach(function(w){var g=new T.CylinderGeometry(w.r,w.r,w.w,36,1,true),o=new T.Mesh(g,mat('#060D1C',.55,.25,{lit:1}));o.rotation.x=Math.PI/2;o.position.copy(v3([w.x,w.y,w.z]));o.renderOrder=1;G.body.add(o);
+    [w.r,w.r*.66,w.r*.6,w.r*.2].forEach(function(r,k){[-1,1].forEach(function(e){if(k&&e!==w.s)return;var y=w.y+e*w.w/2*(k>1?.86:1);for(var a=0;a<36;a++){var t=a*Math.PI/18,u=(a+1)*Math.PI/18;S.push([[w.x+r*Math.cos(t),y,w.z+r*Math.sin(t)],[w.x+r*Math.cos(u),y,w.z+r*Math.sin(u)],k?[0,w.s,0]:null,'#C9D2E0',k?.9:1.2,.75])}})});
+    for(var a=0;a<10;a++){var t=a*Math.PI/5+.2,y=w.y+w.s*w.w/2*.86;S.push([[w.x+w.r*.2*Math.cos(t),y,w.z+w.r*.2*Math.sin(t)],[w.x+w.r*.6*Math.cos(t),y,w.z+w.r*.6*Math.sin(t)],[0,w.s,0],'#C9D2E0',.9,.6])}});
+  G.body.add(lines(S,true));G.mesh.add(lines(Me,true));
+  // inside and equipment
+  function group(gs,g,al,ea,dw){var by={};f.parts.forEach(function(p){if(gs.indexOf(p.g)>=0)(by[p.c]=by[p.c]||[]).push(p)});var E=[];Object.keys(by).forEach(function(c){var a=c==='shower'?.12:c==='floor'?.28:c==='fridge'||c==='fresh'||c==='waste'?.5:al;g.add(boxMesh(by[c],mat(COL[c],a,.12,{lit:1,dw:dw,nocut:g===G.roof}),dw?0:2));by[c].forEach(function(p){var k=VanFit.corners(p);EDG.forEach(function(e){E.push([k[e[0]],k[e[1]],null,COL[c],1.1,ea])});
+      if(c==='panel'){var n=p.x[1]-p.x[0]>p.y[0][1]-p.y[0][0]?[9,4]:[4,9],i,x,y;for(i=1;i<n[0];i++){x=p.x[0]+(p.x[1]-p.x[0])*i/n[0];E.push([[x,p.y[0][0],p.z[1]+2],[x,p.y[0][1],p.z[1]+2],null,'#A9C6FF',.7,.55])}for(i=1;i<n[1];i++){y=p.y[0][0]+(p.y[0][1]-p.y[0][0])*i/n[1];E.push([[p.x[0],y,p.z[1]+2],[p.x[1],y,p.z[1]+2],null,'#A9C6FF',.7,.55])}}})});g.add(lines(E,false))}
+  group(['floor','cab','furn'],G.furn,.26,.62,false);group(['elec'],G.elec,.92,1,true);group(['roof'],G.roof,.42,.95,false);
+  // steering wheel
+  var sw=[],w0=f.parts.find(function(p){return p.id==='driver'}),d0=f.parts.find(function(p){return p.id==='dash'}),yc=(w0.y[0][0]+w0.y[0][1])/2,xc=d0.x[1]+70,zc=d0.z[1]-20;for(var a=0;a<24;a++){var pt=function(k){var t=k*Math.PI/12;return [xc+Math.sin(t)*90,yc+Math.cos(t)*190,zc+Math.sin(t)*165]};sw.push([pt(a),pt(a+1),null,'#C9D2E0',2,.8])}sw.push([[xc,yc-185,zc],[xc,yc+185,zc],null,'#C9D2E0',1.5,.7],[[xc,yc,zc],[d0.x[1]-60,yc,zc-60],null,'#C9D2E0',2.5,.6]);G.furn.add(lines(sw,false));
+  // cables with moving dots
+  var ws=[];dots=[];f.wires.forEach(function(w){var L=0,cum=[0];for(var i=1;i<w.p.length;i++){ws.push([w.p[i-1],w.p[i],null,COL[w.c],1.7,.9]);L+=Math.hypot(w.p[i][0]-w.p[i-1][0],w.p[i][1]-w.p[i-1][1],w.p[i][2]-w.p[i-1][2]);cum.push(L)}for(var d=0;d<L;d+=520)dots.push({w:w,cum:cum,L:L,o:d})});G.wires.add(lines(ws,false));
+  var dg=new T.BufferGeometry(),dc=new Float32Array(dots.length*3),c=new T.Color();dots.forEach(function(d,i){c.set(COL[d.w.c]).lerp(new T.Color('#fff'),.45);dc.set([c.r,c.g,c.b],i*3)});dg.setAttribute('position',new T.BufferAttribute(new Float32Array(dots.length*3),3));dg.setAttribute('color',new T.BufferAttribute(dc,3));G.dots=new T.Points(dg,new T.PointsMaterial({size:5*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,transparent:true,depthWrite:false}));G.dots.frustumCulled=false;G.dots.renderOrder=6;G.wires.add(G.dots);move(0);
+  // light strips
+  var lp=[],lk=[];f.lights.forEach(function(s){var P=s.p;for(var i=1;i<P.length;i++)for(var k=0;k<2;k++){lp.push(P[i-1][0]+(P[i][0]-P[i-1][0])*k/2,P[i-1][2]+(P[i][2]-P[i-1][2])*k/2,-(P[i-1][1]+(P[i][1]-P[i-1][1])*k/2));c.set(s.id==='cabin'?'#FFD9A0':'#7FD1FF');lk.push(c.r,c.g,c.b)}});
+  var lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));lg.setAttribute('color',new T.Float32BufferAttribute(lk,3));var pts=new T.Points(lg,new T.PointsMaterial({size:3.4*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,transparent:true,depthWrite:false}));pts.renderOrder=6;pts.frustumCulled=false;G.lights.add(pts);
+  // dimension lines
+  var H=m.G.H,b=q.WB+(q.RO||V.ref.RO),y0=-V.W/2-330,D=[],n=-V.FO,mm=function(v){return (v/1000).toFixed(2)+' m'};
+  function dim(a,b,t,off,vis){D.push([a,b,null,'#E9CF94',1.2,.95]);[a,b].forEach(function(p){D.push([p.map(function(v,i){return v-off[i]}),p.map(function(v,i){return v+off[i]}),null,'#E9CF94',1.2,.95])});var g=lines(D,false);D=[];g.userData.v=vis.split(' ');G.dims.add(g);dimL.push({p:a.map(function(v,i){return (v+b[i])/2}),t:t,v:vis})}
+  dimL=[];dim([n,y0,0],[b,y0,0],'Length '+mm(q.L),[0,60,60],'3d iso side plan');dim([0,y0,-190],[q.WB,y0,-190],'Wheelbase '+mm(q.WB),[0,60,60],'3d iso side');dim([b+260,-V.W/2,0],[b+260,V.W/2,0],'Width '+mm(V.W),[60,0,60],'3d iso plan front rear');dim([b+260,V.W/2+200,0],[b+260,V.W/2+200,H],'Height '+mm(H),[60,60,0],'3d iso side front rear');
+  // labels
+  labels=[];var seen={};f.parts.forEach(function(p){if(!p.label||seen[p.label])return;seen[p.label]=1;labels.push({t:p.label,g:p.g==='roof'?'roof':p.g==='elec'?'elec':'furn',c:COL[p.c],p:[(p.x[0]+p.x[1])/2,(p.y[1][0]+p.y[1][1])/2,p.g==='roof'?p.z[1]:(p.z[0]+p.z[1])/2]})});
+  f.lights.forEach(function(s){var p=s.p[Math.floor(s.p.length*.6)];labels.push({t:s.id==='cabin'?'Cabin lights':'Awning lights',g:'lights',c:s.id==='cabin'?'#FFD9A0':'#7FD1FF',p:p})});
+  ui();view(st.view,true);save()}
+function save(){try{localStorage.setItem('vans-pick',JSON.stringify({van:st.van,len:st.len,roof:st.roof,int:st.int}))}catch(e){}}
+function move(t){if(!G.dots)return;var a=G.dots.geometry.attributes.position;dots.forEach(function(d,i){var s=(d.o+t*260)%d.L,k=1;while(k<d.cum.length-1&&d.cum[k]<s)k++;var u=(s-d.cum[k-1])/((d.cum[k]-d.cum[k-1])||1),A=d.w.p[k-1],B=d.w.p[k];a.setXYZ(i,A[0]+(B[0]-A[0])*u,A[2]+(B[2]-A[2])*u,-(A[1]+(B[1]-A[1])*u))});a.needsUpdate=true}
+
+// views: angle round (0 = from the back), height angle
+var VW=[['3d','3D'],['iso','2.5D'],['plan','Floor plan'],['side','Door side'],['off','Driver\'s side'],['front','Front'],['rear','Back']];
+var ANG={'3d':[-2.42,.36],iso:[-2.3562,.6155],plan:[-Math.PI/2,Math.PI/2],side:[-Math.PI/2,0],off:[Math.PI/2,0],front:[Math.PI,0],rear:[0,0]};
+function view(v,keep){var was=st.view;st.view=v;if(!keep||was!==v){st.az=ANG[v][0];st.el=ANG[v][1];st.zoom=1;st.px=st.py=0}if(v==='plan')st.az=stage.clientHeight>stage.clientWidth*1.25?Math.PI:-Math.PI/2;
+  Array.prototype.forEach.call($('views').children,function(b){b.setAttribute('aria-pressed',b.dataset.v===v)});vis();fitted=null;dirty=true}
+function vis(){Object.keys(st.on).forEach(function(k){if(G[k])G[k].visible=!!st.on[k]});if(!cur)return;G.dims.children.forEach(function(o){o.visible=o.userData.v.indexOf(st.view==='off'?'side':st.view)>=0});var plan=st.view==='plan';U.cut.value=plan?cur.V.win[V0()][1]-20:1e6;
+  G.roof.children.forEach(function(o){if(o.material.uniforms.al)o.material.uniforms.al.value=plan?.07:.42});dirty=true}
+function V0(){return cur.V.win.length-1}
+var fitted=null,dirty=true,W=1,H=1;
+function size(){W=stage.clientWidth;H=stage.clientHeight;var d=Math.min(2,window.devicePixelRatio||1);ren.setPixelRatio(d);ren.setSize(W,H,false);cv.style.width=W+'px';cv.style.height=H+'px';U.res.value.set(W,H);U.px.value=1;fitted=null;if(st.view==='plan')view('plan',true);dirty=true}
+function camera(){
+  var q=cur.q,V=cur.V,b=q.WB+(q.RO||V.ref.RO),hh=cur.m.G.H,pr=st.view==='3d',c=new T.Vector3((b-V.FO)/2,pr||st.view==='iso'?hh*.46:hh/2,0),dir=new T.Vector3(Math.cos(st.el)*Math.cos(st.az),Math.sin(st.el),-Math.cos(st.el)*Math.sin(st.az));
+  if(st.el>1.5)dir.set(1e-4*Math.cos(st.az),1,-1e-4*Math.sin(st.az));
+  var up=new T.Vector3(0,1,0);if(st.el>1.5)up.set(-Math.cos(st.az),0,Math.sin(st.az));
+  C=pr?pc:cam;U.persp.value=pr?1:0;U.vd.value.copy(dir).normalize();
+  // fit the box round the van, leaving room for the heading and the buttons
+  var pts=[],mg=st.on.dims?460:130;[-V.FO,b+(st.on.dims?300:0)].forEach(function(x){[-V.Wm/2-(st.on.dims?mg-130:0),V.Wm/2+(st.on.dims?200:0)].forEach(function(y){[st.on.dims?-200:0,hh+130].forEach(function(z){pts.push(new T.Vector3(x,z,-y))})})});
+  var D=pr?16000:20000,right=new T.Vector3().crossVectors(dir,up).normalize().negate(),u2=new T.Vector3().crossVectors(right,dir).normalize().negate();
+  right.crossVectors(up,dir).normalize();u2.crossVectors(dir,right).normalize();
+  var top=W<520?70:78,bot=78,aw=Math.max(80,W-40),ah=Math.max(80,H-top-bot),k=1e9,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  pts.forEach(function(p){var r=p.clone().sub(c),pd=pr?D/(D-r.dot(dir)):1,x=r.dot(right)*pd,y=r.dot(u2)*pd;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+  k=Math.min(aw/(x1-x0),ah/(y1-y0))*st.zoom;var cx=(x0+x1)/2-st.px/k,cy=(y0+y1)/2+(st.py)/k-(bot-top)/2/k*1;
+  var pos=c.clone().addScaledVector(dir,D);C.position.copy(pos);C.up.copy(up);C.lookAt(c);
+  var hw=W/2/k,hh2=H/2/k;if(pr){var nz=100/D;C.projectionMatrix.makePerspective((cx-hw)*nz,(cx+hw)*nz,(cy+hh2)*nz,(cy-hh2)*nz,100,60000);C.projectionMatrixInverse.copy(C.projectionMatrix).invert()}else{C.left=cx-hw;C.right=cx+hw;C.top=cy+hh2;C.bottom=cy-hh2;C.updateProjectionMatrix()}
+  C.updateMatrixWorld(true)}
+var tagE=[];
+function tags(){
+  var L=[];if(st.on.labels){labels.forEach(function(l){if(!st.on[l.g])return;if(st.view==='plan'&&l.g==='furn'&&W<520)return;L.push(l)})}
+  if(st.on.dims)dimL.forEach(function(d){if(d.v.split(' ').indexOf(st.view==='off'?'side':st.view)>=0)L.push({t:d.t,p:d.p,dim:1})});
+  while(tagE.length<L.length){var e=document.createElement('div');e.className='tag';$('tags').appendChild(e);tagE.push(e)}
+  var pl=[],svg='',top=W<520?62:68,v=new T.Vector3(),arr=L.map(function(l){v.copy(v3(l.p)).project(C);return {l:l,x:(v.x+1)/2*W,y:(1-v.y)/2*H}});
+  // place outward from the middle of the van so the labels ring it
+  arr.sort(function(a,b){return (b.l.dim?1:0)-(a.l.dim?1:0)||a.y-b.y});tagE.forEach(function(e,i){if(i>=L.length)e.style.display='none'});
+  var cx=W/2,cy=(H-10)/2;
+  arr.forEach(function(a,i){var e=tagE[i];if(e.textContent!==a.l.t){e.textContent=a.l.t}e.className='tag'+(a.l.dim?' dim':'');var w=a.l.t.length*6.7+15,h=22,best=null,out=a.x<-20||a.x>W+20||a.y<0||a.y>H;
+    if(out){e.style.display='none';return}
+    var R=a.l.dim?[0,24,40]:[34,54,76,100,128,158,190,225];R.forEach(function(r,ri){if(best)return;for(var k=0;k<16;k++){var base=Math.atan2(a.y-cy,a.x-cx),t=base+(k%2?-1:1)*Math.ceil(k/2)*Math.PI/8,x=a.x+Math.cos(t)*r*1.25-w/2,y=a.y+Math.sin(t)*r-h/2;if(x<6||y<top||x+w>W-6||y+h>H-72)continue;if(pl.some(function(q){return x<q[0]+q[2]+4&&x+w+4>q[0]&&y<q[1]+q[3]+3&&y+h+3>q[1]}))continue;best=[x,y];break}});
+    if(!best){e.style.display='none';return}pl.push([best[0],best[1],w,h]);e.style.display='';e.style.transform='translate('+best[0].toFixed(1)+'px,'+best[1].toFixed(1)+'px)';
+    if(!a.l.dim){var ex=Math.max(best[0],Math.min(best[0]+w,a.x)),ey=Math.max(best[1],Math.min(best[1]+h,a.y));svg+='<path d="M'+a.x.toFixed(1)+' '+a.y.toFixed(1)+'L'+ex.toFixed(1)+' '+ey.toFixed(1)+'" stroke="'+a.l.c+'" stroke-width="1" opacity=".75"/><circle cx="'+a.x.toFixed(1)+'" cy="'+a.y.toFixed(1)+'" r="2.4" fill="'+a.l.c+'"/>'}});
+  $('ld').innerHTML=svg}
+var t0=performance.now(),last=0;
+function draw(t){if(dirty){camera();tags();dirty=false}ren.render(scene,C)}
+function loop(t){requestAnimationFrame(loop);if(document.hidden||window.__stop)return;var run=!still&&st.on.wires;if(!dirty&&(!run||t-last<33))return;if(run)move((t-t0)/1000);last=t;draw(t)}
+
+// turning, moving and zooming
+var pt={},pd=0;cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);pt[e.pointerId]=[e.clientX,e.clientY];pd=0});
+cv.addEventListener('pointermove',function(e){var p=pt[e.pointerId];if(!p)return;var ks=Object.keys(pt),dx=e.clientX-p[0],dy=e.clientY-p[1];pt[e.pointerId]=[e.clientX,e.clientY];
+  if(ks.length>1){var a=pt[ks[0]],b=pt[ks[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)st.zoom=Math.max(.5,Math.min(8,st.zoom*d/pd));pd=d;st.px+=dx/2;st.py+=dy/2}
+  else if(e.shiftKey||e.buttons===2||st.view==='plan'||st.view!=='3d'&&st.view!=='iso'){st.px+=dx;st.py+=dy}
+  else{st.az-=dx*.008;st.el=Math.max(-.25,Math.min(1.45,st.el+dy*.006))}dirty=true});
+['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(e){delete pt[e.pointerId];pd=0})});
+cv.addEventListener('contextmenu',function(e){e.preventDefault()});
+cv.addEventListener('wheel',function(e){e.preventDefault();st.zoom=Math.max(.5,Math.min(8,st.zoom*Math.exp(-e.deltaY*.0012)));dirty=true},{passive:false});
+cv.addEventListener('dblclick',function(){view(st.view,false);st.az=ANG[st.view][0];st.el=ANG[st.view][1];st.zoom=1;st.px=st.py=0;view(st.view,true)});
+cv.addEventListener('keydown',function(e){var k=e.key,h=1;if(k==='ArrowLeft')st.az+=.12;else if(k==='ArrowRight')st.az-=.12;else if(k==='ArrowUp')st.el=Math.min(1.45,st.el+.1);else if(k==='ArrowDown')st.el=Math.max(-.25,st.el-.1);else if(k==='+'||k==='=')st.zoom=Math.min(8,st.zoom*1.15);else if(k==='-')st.zoom=Math.max(.5,st.zoom/1.15);else h=0;if(h){if(k.indexOf('Arrow')===0&&st.view!=='3d'&&st.view!=='iso')view('3d');e.preventDefault();dirty=true}});
+
+// controls
+function btn(p,id,t,on,f,dis){var b=document.createElement('button');b.type='button';b.id=id;b.textContent=t;b.setAttribute('aria-pressed',!!on);if(dis){b.disabled=true;b.title=dis}b.addEventListener('click',f);p.appendChild(b);return b}
+var SHORT={'vivaro-a':'Vivaro, Trafic 2001 to 2014','vivaro-b':'Vivaro, Trafic 2014 on',transporter:'VW T5 and T6',custom:'Transit Custom',caddy:'VW Caddy',ducato:'Ducato, Boxer, Relay',transit:'Ford Transit',master:'Master, Movano',sprinter:'Mercedes Sprinter',crafter:'VW Crafter'};
+var ACC={'vivaro-a':'','custom':'Ford\'s drawing was small and blurred, so this body is less exact than most of the others.',transit:'Ford\'s drawing was small and blurred, so this body is less exact than most of the others. The high roof is the middle of Ford\'s published range.',sprinter:'Mercedes gives the heights as "up to", and the drawing was for the medium length. The short and long bodies are worked out from it.'};
+VANS.forEach(function(v){var b=btn($('vans'),'van-'+v.id,'',0,function(){if(st.van===v.id)return;st.van=v.id;var q=v.variants[Math.min(1,v.variants.length-1)];st.len=q.id;st.roof=q.r[0];make()});var q=v.variants[Math.min(1,v.variants.length-1)],g=VanBuild.shape(v,q,q.r[0]),s=g.sil,x0=-1000,w=6250;
+  var d='M'+s.map(function(p){return Math.round(p[0])+' '+Math.round(2850-p[1])}).join('L')+'Z';[0,q.WB].forEach(function(c){d+='M'+(c-v.wheel)+' '+(2850-v.wheel)+'a'+v.wheel+' '+v.wheel+' 0 1 0 '+2*v.wheel+' 0a'+v.wheel+' '+v.wheel+' 0 1 0 '+(-2*v.wheel)+' 0'});
+  b.innerHTML='<svg viewBox="'+x0+' 80 '+w+' 2800" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><path d="'+d+'"/></svg><span></span>';b.lastChild.textContent=SHORT[v.id]});
+VW.forEach(function(v){var b=btn($('views'),'view-'+v[0],v[1],v[0]===st.view,function(){view(v[0]);if(v[0]==='3d'||v[0]==='iso'){st.az=ANG[v[0]][0];st.el=ANG[v[0]][1]}st.zoom=1;st.px=st.py=0;dirty=true});b.dataset.v=v[0]});
+[['body','Body panels'],['mesh','Wire mesh'],['furn','Furniture'],['elec','Electrics'],['roof','Roof and awning'],['wires','Cables'],['lights','Light strips'],['labels','Names'],['dims','Sizes']].forEach(function(l){var e=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.id='show-'+l[0];i.checked=!!st.on[l[0]];i.addEventListener('change',function(){st.on[l[0]]=i.checked?1:0;vis()});e.appendChild(i);e.appendChild(document.createTextNode(l[1]));$('layers').appendChild(e)});
+function ui(){var V=cur.V,q=cur.q,R=V.roofs[st.roof];VANS.forEach(function(v){$('van-'+v.id).setAttribute('aria-pressed',v.id===V.id)});
+  $('len').textContent='';V.variants.forEach(function(x){btn($('len'),'len-'+x.id,x.name,x.id===q.id,function(){st.len=x.id;make()})});
+  $('roof').textContent='';Object.keys(V.roofs).forEach(function(k){if(!V.variants.some(function(x){return x.r.indexOf(k)>=0}))return;btn($('roof'),'roof-'+k,V.roofs[k].name,k===st.roof,function(){st.roof=k;make()},q.r.indexOf(k)<0?'Not in this length':'')});
+  $('int').textContent='';VanFit.INTERIORS.forEach(function(i){btn($('int'),'int-'+i.id,i.name,i.id===st.int,function(){st.int=i.id;make()},i.ok(q,R)?'':'Too small for this one')});
+  $('title').textContent=V.make+' '+V.name;$('sub').textContent=q.name+', '+R.name.charAt(0).toLowerCase()+R.name.slice(1)+', '+V.years;
+  $('facts').textContent='';var mm=function(v){return v.toLocaleString('en-GB')+' mm'};[['Length',mm(q.L)],['Width without mirrors',(V.WmN&&V.id==='custom'?'about ':'')+mm(V.W)],['Height',mm(cur.m.G.H)],['Wheelbase',mm(q.WB)],['Load space length',mm(q.LL)],['Load space width',mm(V.LW)],['Between the wheel boxes',mm(V.AW)],['Load space height',mm(R.LH)]].forEach(function(r){var a=document.createElement('dt'),b=document.createElement('dd');a.textContent=r[0];b.textContent=r[1];$('facts').appendChild(a);$('facts').appendChild(b)});
+  $('acc').textContent=(ACC[V.id]||'')+(ACC[V.id]?' ':'')+'The side view follows the maker\'s drawing. How the body curves across its width is judged by eye. The conversion inside is an example, with about '+cur.f.watts+' W of solar panels.';
+  $('src').textContent='';V.src.forEach(function(s,i){if(i)$('src').appendChild(document.createTextNode('; '));var a=document.createElement('a');a.href=s[1];a.target='_blank';a.rel='noopener';a.textContent=s[0];$('src').appendChild(a)});dirty=true}
+window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(stage);
+size();make();size();requestAnimationFrame(loop);
+window.__van={st:st,make:make,view:view,vis:vis,draw:function(){dirty=true;draw(0)},cur:function(){return cur}};
+})();
+</script>
+</body>
+</html>
